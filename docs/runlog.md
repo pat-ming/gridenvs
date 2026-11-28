@@ -7,9 +7,12 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 As of 2026-11-28 morning. Aim: presentable results by Monday 11-30.
 
-- **SmolLM2-1.7B, a second model family** (`grposmol` 409107, 6 runs, 3 at a time): θ_A s0, s1,
-  θ_C s0–s2, θ_D s0, same recipe as Qwen 1.7B. Warm start `$FBRL/models/sft-smollm2-1.7b`
-  (SmolLM2-1.7B base weights with the Instruct ChatML template, SFT 409086, 25 min). Llama and
+- **SmolLM2-1.7B, a second model family** (`grposmol`, 6 runs, 3 at a time): θ_A s0, s1,
+  θ_C s0–s2, θ_D s0, same recipe as Qwen 1.7B. Warm start `$FBRL/models/sft-smollm2-1.7b-base`:
+  SmolLM2-1.7B base weights with the Instruct ChatML template, SFT 3 epochs at lr 3e-5 (409120;
+  loss 0.63, parse 98–99%, stop 99–100%, `distinct` success 8–9%). Qwen's SFT recipe (1 epoch,
+  1e-5) left SmolLM2 at loss 1.49 and 0% well-formed replies, so its first GRPO launch was
+  cancelled. An Instruct start with the Qwen recipe gives the same eval (`sft-smollm2-1.7b-instruct`). Llama and
   Gemma are gated for our token; SmolLM2 keeps Qwen's chat tokens and one token per digit, so
   every tool runs unchanged.
 - **Checkpoint continuations** (`grpo17k`, 16 runs, at most 3 GPUs) and decision probes on
