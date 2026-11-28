@@ -28,6 +28,14 @@ probe, best layer, line-free):
 And the comparison: Spearman correlation of steps with the probe should be stronger than with the
 checkpoint's own line-free P(broken column).
 
+**Added before results, after noticing it in the five finals:** with the true line, θ_C's repair
+success orders the seeds exactly like the probe and the recovery speed (s0 1.00, s4 0.95, s2 0.67,
+s3 0.55, s1 0.41). With the column given, choosing the row means finding the duplicate in that
+column, which is most of the check. So the check may be a byproduct of learning to repair with the
+hint, and the line only removes its routing to the column choice. True-line success at each
+checkpoint (from the training evals) is therefore the third predictor. If it predicts as well as
+the probe, the cheaper statement is "repair skill under the hint predicts the latent check".
+
 ## 2026-11-28 · Splicing: what switches the check on is in layers 0–16, not the readout
 
 `fbrl.splice` (new; `splice17` 408392, 408393, `results/interp/splice/`): copy decoder layers from
