@@ -7,8 +7,26 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 As of 2026-11-28 morning. Aim: presentable results by Monday 11-30.
 
-- Nothing running. Next candidates are on the results page under Next.
+- **Checkpoint continuations** (`grpo17k`, 16 runs, at most 3 GPUs) and decision probes on
+  s2–s4 checkpoints (`dec17ck2`). Tests the prediction below.
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
+
+## 2026-11-28 · Prediction: does the probe predict elicitation speed beyond five points?
+
+Five final θ_C models give a rank order (probe 0.99 / 0.97 / 0.95 / 0.89 / 0.88 → 25 / 50 / 25–50
+/ 125–175 / 150–200 steps to 80% find-alone without the line). Behavior does not: s0 put 32% on
+the broken column, below s2 (43%) and s4 (54%), and recovered fastest. To turn this into a curve,
+continue θ_C from earlier checkpoints (steps 100, 300, 500 of every seed, plus s0 step 400; no
+line, 200 steps, KL ref = the checkpoint). Their decision probes range from about 0.78 to 0.99.
+
+**Rule, fixed before any of these runs or the s2–s4 checkpoint probes exist** (decision-position
+probe, best layer, line-free):
+- probe ≥ 0.95: 80% within 50 steps
+- 0.87–0.95: 50–200 steps
+- < 0.87: about θ_0's pace, so not by step 200 or close to it (θ_0 took 175–425)
+
+And the comparison: Spearman correlation of steps with the probe should be stronger than with the
+checkpoint's own line-free P(broken column).
 
 ## 2026-11-28 · Splicing: what switches the check on is in layers 0–16, not the readout
 
