@@ -7,6 +7,11 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 As of 2026-11-28 morning. Aim: presentable results by Monday 11-30.
 
+- **SmolLM2-1.7B, a second model family** (`grposmol` 409107, 6 runs, 3 at a time): θ_A s0, s1,
+  θ_C s0–s2, θ_D s0, same recipe as Qwen 1.7B. Warm start `$FBRL/models/sft-smollm2-1.7b`
+  (SmolLM2-1.7B base weights with the Instruct ChatML template, SFT 409086, 25 min). Llama and
+  Gemma are gated for our token; SmolLM2 keeps Qwen's chat tokens and one token per digit, so
+  every tool runs unchanged.
 - **Checkpoint continuations** (`grpo17k`, 16 runs, at most 3 GPUs) and decision probes on
   s2–s4 checkpoints (`dec17ck2`). Tests the prediction below.
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.

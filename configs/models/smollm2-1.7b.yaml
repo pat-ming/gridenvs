@@ -1,0 +1,3 @@
+# Base weights with the Instruct ChatML template, built into $FBRL/models/smollm2-1.7b-base-chatml
+model: {name: HuggingFaceTB/SmolLM2-1.7B}
+grpo: {gradient_checkpointing: true}
