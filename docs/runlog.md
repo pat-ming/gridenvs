@@ -13,9 +13,54 @@ As of 2026-11-28 night. Aim: presentable results by Monday 11-30.
 - **SmolLM3-3B, second model family** (SFT `sftsm3` with Qwen's recipe, then a quick eval). Same
   chat tokens and reply tokens as Qwen, so every tool runs unchanged. GRPO arms only if the warm
   start is near Qwen's.
-- **Checkpoint continuations** (`grpo17k`, 16 runs, at most 3 GPUs) and decision probes on
-  s2–s4 checkpoints (`dec17ck2`). Tests the prediction below.
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
+
+## 2026-11-29 · The prediction failed: the probe doesn't beat the output probability
+
+All 16 checkpoint continuations finished (`grpo17k`, 409080; probes `dec17ck2`, 409081). Steps to
+80% find-alone, no line, against what each checkpoint showed before continuing:
+
+| checkpoint | probe | P(broken), no line | true-line success | steps to 80% | rule |
+|---|---|---|---|---|---|
+| s0 step 100 | 0.78 | 28% | 51% | not by 200 | hit |
+| s0 step 300 | 0.87 | 33% | 59% | 100 | miss |
+| s0 step 400 | 0.96 | 36% | 95% | 75 | miss |
+| s0 step 500 | 0.99 | 34% | 100% | 50 | hit |
+| s1 step 100 | 0.82 | 25% | 49% | not by 200 | hit |
+| s1 step 300 | 0.88 | 25% | 55% | not by 200 | miss |
+| s1 step 500 | 0.90 | 27% | 49% | 150 | hit |
+| s2 step 100 | 0.82 | 28% | 49% | 150 | miss |
+| s2 step 300 | 0.83 | 29% | 48% | 150 | miss |
+| s2 step 500 | 0.88 | 29% | 51% | 100 | hit |
+| s3 step 100 | 0.76 | 27% | 53% | not by 200 | hit |
+| s3 step 300 | 0.84 | 25% | 45% | 175 | miss |
+| s3 step 500 | 0.87 | 26% | 41% | not by 200 | hit |
+| s4 step 100 | 0.75 | 26% | 46% | not by 200 | hit |
+| s4 step 300 | 0.76 | 33% | 59% | 125 | miss |
+| s4 step 500 | 0.94 | 38% | 77% | 50 | miss |
+
+The bins were right for 8 of 16. Spearman with steps (not reached counted as 250; negative means a
+higher value recovers faster), 16 checkpoints / with the five finals added (21):
+
+| predictor | 16 | 21 |
+|---|---|---|
+| probe, decision position, best layer | −0.63 | −0.76 |
+| P(broken column) at the decision position, no line | **−0.87** | **−0.83** |
+| true-line success (`distinct` m = 1, from the training evals) | −0.66 | −0.76 |
+| find-alone in sampled episodes, continuation step 0 | −0.49 | −0.33 |
+
+The committed test was that the probe ranks better than line-free P(broken). It doesn't, on either
+set. Within a seed the probe still orders its checkpoints (s0: not by 200 → 100 → 75 → 50 → 25),
+but across seeds it misses: s2 recovers in 150 steps from probes of 0.82, while s1 step 300 at 0.88
+doesn't recover by 200. True-line success does about as well as the probe, so the byproduct
+reading (the check comes from learning to repair with the column given) isn't ruled out.
+
+What this means: the latent skill is real (models that put a third of their probability on the
+right column check on their own within 25–50 steps), and sampled success badly underestimates it.
+But the model's own probability on the right answer at the decision token already carries the
+signal, and over 21 points the linear probe adds nothing to it. The earlier claim, that behavior
+didn't rank the five finals, came from five points; s0's low P(broken) is one outlier among 21.
+Also corrects s2's final no-line continuation: 80% at step 25, not 50.
 
 ## 2026-11-28 · SmolLM2-1.7B learned nothing; no evidence either way
 
