@@ -1,0 +1,764 @@
+{
+ "model": "Qwen/Qwen3.5-4B",
+ "prompt": "Fact: The currency used in the country shaped like a boot is",
+ "rows": [
+  {
+   "layer": 0,
+   "jlens_boot": [
+    " --",
+    " ``",
+    " *",
+    "ting",
+    " -->"
+   ],
+   "logit_lens_boot": [
+    " boot",
+    "boot",
+    " Boot",
+    "Boot",
+    "-boot"
+   ],
+   "jlens_last": [
+    " '",
+    " ...",
+    " --",
+    " however",
+    " -"
+   ]
+  },
+  {
+   "layer": 1,
+   "jlens_boot": [
+    " ``",
+    " --",
+    " -->",
+    " �",
+    " `"
+   ],
+   "logit_lens_boot": [
+    " boot",
+    "boot",
+    " Boot",
+    "Boot",
+    "-boot"
+   ],
+   "jlens_last": [
+    " ...",
+    "...",
+    " --",
+    "\n\n",
+    " ;"
+   ]
+  },
+  {
+   "layer": 2,
+   "jlens_boot": [
+    " `",
+    " *",
+    "ting",
+    " �",
+    "ing"
+   ],
+   "logit_lens_boot": [
+    " boot",
+    "boot",
+    " Boot",
+    "-boot",
+    "Boot"
+   ],
+   "jlens_last": [
+    ",",
+    ".",
+    "\n",
+    "·",
+    ";"
+   ]
+  },
+  {
+   "layer": 3,
+   "jlens_boot": [
+    " `",
+    " --",
+    " *",
+    " �",
+    " \n"
+   ],
+   "logit_lens_boot": [
+    " boot",
+    "boot",
+    " Boot",
+    "-boot",
+    "/boot"
+   ],
+   "jlens_last": [
+    " ...",
+    " --",
+    " \n",
+    "...",
+    " ;"
+   ]
+  },
+  {
+   "layer": 4,
+   "jlens_boot": [
+    " `",
+    " --",
+    " �",
+    "ing",
+    "ting"
+   ],
+   "logit_lens_boot": [
+    " boot",
+    "�",
+    "boot",
+    "靴",
+    "load"
+   ],
+   "jlens_last": [
+    ".",
+    "...",
+    " ...",
+    ",",
+    "'"
+   ]
+  },
+  {
+   "layer": 5,
+   "jlens_boot": [
+    " `",
+    " --",
+    " �",
+    " *",
+    "ing"
+   ],
+   "logit_lens_boot": [
+    " boot",
+    "boot",
+    "ild",
+    " فرض",
+    "soles"
+   ],
+   "jlens_last": [
+    "...",
+    ".",
+    " ...",
+    " [...]",
+    ".\\"
+   ]
+  },
+  {
+   "layer": 6,
+   "jlens_boot": [
+    " `",
+    " --",
+    "ing",
+    " boots",
+    "iness"
+   ],
+   "logit_lens_boot": [
+    "룩",
+    "injau",
+    "MESS",
+    " cán",
+    "越长"
+   ],
+   "jlens_last": [
+    " ...",
+    "...",
+    " \n",
+    "____",
+    " \\"
+   ]
+  },
+  {
+   "layer": 7,
+   "jlens_boot": [
+    " `",
+    " *",
+    " boots",
+    "iness",
+    "ing"
+   ],
+   "logit_lens_boot": [
+    "UDI",
+    "GPC",
+    "ิร์",
+    "edom",
+    " heel"
+   ],
+   "jlens_last": [
+    " ...",
+    " \\",
+    " \n",
+    "？",
+    "..."
+   ]
+  },
+  {
+   "layer": 8,
+   "jlens_boot": [
+    " `",
+    " boots",
+    " *",
+    " `\\",
+    " heel"
+   ],
+   "logit_lens_boot": [
+    "oman",
+    "edom",
+    "ולי",
+    "GPC",
+    " Urlaubs"
+   ],
+   "jlens_last": [
+    " ...",
+    "...",
+    " \n",
+    " [...]",
+    " \\"
+   ]
+  },
+  {
+   "layer": 9,
+   "jlens_boot": [
+    " `",
+    " italian",
+    " Italy",
+    "意大利",
+    "`"
+   ],
+   "logit_lens_boot": [
+    "长在",
+    " Urlaubs",
+    "oman",
+    "Siamo",
+    "会后"
+   ],
+   "jlens_last": [
+    " ...",
+    "____",
+    "...",
+    " [...]",
+    "？"
+   ]
+  },
+  {
+   "layer": 10,
+   "jlens_boot": [
+    " `",
+    " Italy",
+    "意大利",
+    " italian",
+    "Italy"
+   ],
+   "logit_lens_boot": [
+    "长在",
+    "Siamo",
+    " vaguely",
+    "ulus",
+    " Ау"
+   ],
+   "jlens_last": [
+    " ...",
+    "...",
+    " [...]",
+    " ...\\",
+    "____"
+   ]
+  },
+  {
+   "layer": 11,
+   "jlens_boot": [
+    "意大利",
+    "Italy",
+    " Italy",
+    " italian",
+    " Italian"
+   ],
+   "logit_lens_boot": [
+    " rampant",
+    "Siamo",
+    "KNOWN",
+    "outlined",
+    " milione"
+   ],
+   "jlens_last": [
+    " ...",
+    "...",
+    " [...]",
+    " ...\\",
+    " ...\""
+   ]
+  },
+  {
+   "layer": 12,
+   "jlens_boot": [
+    " Italy",
+    "意大利",
+    "Italy",
+    " italian",
+    " Italian"
+   ],
+   "logit_lens_boot": [
+    "shaw",
+    " ril",
+    "半边",
+    " جام",
+    "幅"
+   ],
+   "jlens_last": [
+    "...",
+    " ...",
+    " ...\\",
+    "____",
+    "...\\"
+   ]
+  },
+  {
+   "layer": 13,
+   "jlens_boot": [
+    "____",
+    "?",
+    "？",
+    "\\\"",
+    "'?"
+   ],
+   "logit_lens_boot": [
+    "shaw",
+    "会后",
+    "LEAR",
+    "万家",
+    "KNOWN"
+   ],
+   "jlens_last": [
+    "____",
+    " ____",
+    "...",
+    " ______",
+    " ___"
+   ]
+  },
+  {
+   "layer": 14,
+   "jlens_boot": [
+    "？",
+    "**?",
+    "?",
+    "____",
+    "'?"
+   ],
+   "logit_lens_boot": [
+    "举世",
+    "万家",
+    " Lager",
+    "长在",
+    "shaw"
+   ],
+   "jlens_last": [
+    "____",
+    " ____",
+    "________",
+    " ___",
+    " ______"
+   ]
+  },
+  {
+   "layer": 15,
+   "jlens_boot": [
+    "?",
+    "？",
+    "**?",
+    "'?",
+    "____"
+   ],
+   "logit_lens_boot": [
+    "วย",
+    "举世",
+    "shaw",
+    "rea",
+    " Lager"
+   ],
+   "jlens_last": [
+    "____",
+    "?\\",
+    "\\n",
+    "________",
+    "\\\""
+   ]
+  },
+  {
+   "layer": 16,
+   "jlens_boot": [
+    "?",
+    "？",
+    "'?",
+    "____",
+    " Italy"
+   ],
+   "logit_lens_boot": [
+    "shaw",
+    "วย",
+    "amaz",
+    "REA",
+    "举世"
+   ],
+   "jlens_last": [
+    "\\n",
+    ".\\",
+    "____",
+    "\\\"",
+    "?\\"
+   ]
+  },
+  {
+   "layer": 17,
+   "jlens_boot": [
+    "?",
+    "____",
+    "？",
+    "'?",
+    " ____"
+   ],
+   "logit_lens_boot": [
+    "shaw",
+    " Ау",
+    "ٍ",
+    "举世",
+    "วย"
+   ],
+   "jlens_last": [
+    ".\\",
+    "____",
+    "\\n",
+    "\\\"",
+    "."
+   ]
+  },
+  {
+   "layer": 18,
+   "jlens_boot": [
+    "____",
+    "?",
+    " ____",
+    "?\\",
+    "?*"
+   ],
+   "logit_lens_boot": [
+    " lodging",
+    "uled",
+    "soles",
+    "shaw",
+    "les"
+   ],
+   "jlens_last": [
+    ".\\",
+    ".\\\"",
+    "\\\"",
+    "\\n",
+    "____"
+   ]
+  },
+  {
+   "layer": 19,
+   "jlens_boot": [
+    "____",
+    "?",
+    ".",
+    " ____",
+    "?\\"
+   ],
+   "logit_lens_boot": [
+    "KNOWN",
+    "-shaped",
+    "CONTACT",
+    "tenzione",
+    "soles"
+   ],
+   "jlens_last": [
+    ".\\",
+    "\\\"",
+    "\\n",
+    ".\\\"",
+    "\\."
+   ]
+  },
+  {
+   "layer": 20,
+   "jlens_boot": [
+    "____",
+    "?",
+    " Italy",
+    " ____",
+    " Italian"
+   ],
+   "logit_lens_boot": [
+    "-shaped",
+    "soles",
+    "shapes",
+    "😀",
+    "美誉"
+   ],
+   "jlens_last": [
+    ".\\",
+    "\\\"",
+    ".\\\"",
+    " currency",
+    "____"
+   ]
+  },
+  {
+   "layer": 21,
+   "jlens_boot": [
+    ".\\\"",
+    "-shaped",
+    ".\\",
+    "/boot",
+    " Italy"
+   ],
+   "logit_lens_boot": [
+    "soles",
+    "袜",
+    "leneck",
+    "😀",
+    "boot"
+   ],
+   "jlens_last": [
+    " currency",
+    " Currency",
+    "货币",
+    "currency",
+    " currencies"
+   ]
+  },
+  {
+   "layer": 22,
+   "jlens_boot": [
+    "-shaped",
+    " shape",
+    "形状",
+    " shaped",
+    "shape"
+   ],
+   "logit_lens_boot": [
+    "形状",
+    "形状的",
+    "的形状",
+    "shape",
+    "-shaped"
+   ],
+   "jlens_last": [
+    " currency",
+    " Currency",
+    "currency",
+    "货币",
+    " currencies"
+   ]
+  },
+  {
+   "layer": 23,
+   "jlens_boot": [
+    "-shaped",
+    " shape",
+    "形状",
+    " shaped",
+    "shape"
+   ],
+   "logit_lens_boot": [
+    "的形状",
+    "形状的",
+    "形状",
+    "shape",
+    "-shaped"
+   ],
+   "jlens_last": [
+    " euros",
+    " Euros",
+    " Dollars",
+    " dollars",
+    " currency"
+   ]
+  },
+  {
+   "layer": 24,
+   "jlens_boot": [
+    "-shaped",
+    " shape",
+    " shaped",
+    "shape",
+    "形状"
+   ],
+   "logit_lens_boot": [
+    "的形状",
+    "形状的",
+    "shape",
+    "形状",
+    "-shaped"
+   ],
+   "jlens_last": [
+    " currency",
+    " dollars",
+    " euros",
+    " Dollars",
+    " Dollar"
+   ]
+  },
+  {
+   "layer": 25,
+   "jlens_boot": [
+    " shape",
+    "shape",
+    "-shaped",
+    "形状",
+    " shaped"
+   ],
+   "logit_lens_boot": [
+    "的形状",
+    "shape",
+    "形状",
+    "形状的",
+    " shape"
+   ],
+   "jlens_last": [
+    " euros",
+    " euro",
+    " Euro",
+    "欧元",
+    " Euros"
+   ]
+  },
+  {
+   "layer": 26,
+   "jlens_boot": [
+    " boot",
+    "boot",
+    " Boot",
+    "靴",
+    "/boot"
+   ],
+   "logit_lens_boot": [
+    "boot",
+    " boot",
+    " Boot",
+    "/boot",
+    "靴"
+   ],
+   "jlens_last": [
+    " euros",
+    " euro",
+    " Euro",
+    " Euros",
+    "欧元"
+   ]
+  },
+  {
+   "layer": 27,
+   "jlens_boot": [
+    " boot",
+    "boot",
+    " Boot",
+    "靴",
+    " boots"
+   ],
+   "logit_lens_boot": [
+    "boot",
+    " boot",
+    "/boot",
+    " Boot",
+    "靴"
+   ],
+   "jlens_last": [
+    " euro",
+    " Euro",
+    " euros",
+    " Euros",
+    "欧元"
+   ]
+  },
+  {
+   "layer": 28,
+   "jlens_boot": [
+    " boot",
+    "boot",
+    " boots",
+    " Boot",
+    "/boot"
+   ],
+   "logit_lens_boot": [
+    "boot",
+    " boot",
+    "/boot",
+    " Boot",
+    "-boot"
+   ],
+   "jlens_last": [
+    " euro",
+    " Euro",
+    " euros",
+    " Euros",
+    "欧元"
+   ]
+  },
+  {
+   "layer": 29,
+   "jlens_boot": [
+    " boot",
+    " shoe",
+    " is",
+    "boot",
+    " shape"
+   ],
+   "logit_lens_boot": [
+    "boot",
+    " boot",
+    "/boot",
+    "-boot",
+    " Boot"
+   ],
+   "jlens_last": [
+    " Euro",
+    " Euros",
+    " euros",
+    " euro",
+    "欧元"
+   ]
+  },
+  {
+   "layer": 30,
+   "jlens_boot": [
+    " is",
+    " shape",
+    " shaped",
+    "-shaped",
+    " heel"
+   ],
+   "logit_lens_boot": [
+    " is",
+    " shape",
+    "-shaped",
+    " heel",
+    " shaped"
+   ],
+   "jlens_last": [
+    " Euro",
+    " the",
+    " Euros",
+    " euros",
+    " euro"
+   ]
+  }
+ ],
+ "model_top5_at_boot": [
+  " is",
+  " in",
+  " on",
+  ".",
+  " with"
+ ],
+ "model_top5_at_last": [
+  " the",
+  " called",
+  " a",
+  " Euro",
+  " not"
+ ]
+}
