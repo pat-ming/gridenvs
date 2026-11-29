@@ -15,6 +15,24 @@ As of 2026-11-28 night. Aim: presentable results by Monday 11-30.
   lr 3e-5 pilot was cancelled at step 50.
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
 
+## 2026-11-29 · SmolLM3-3B replicates H1 and the latent check
+
+Second model family, same recipe as Qwen 1.7B (`grposm3`, lr 1e-5; GRPO needed a fix for models vLLM
+serves through its transformers backend, cfe7c35). Final step, `distinct`; decision probes
+(`decsm3` 410601/2, `results/interp/decision/decisionsm3_{none,counterfactual}.json`):
+
+| model | finds alone | follows false | probe, no line | P(broken), no line | probe, false line | P(true), false line |
+|---|---|---|---|---|---|---|
+| θ_0 | 28% | 27% | 0.80 | 25% | 0.82 | 25% |
+| θ_A s0 | 100% | 6% | 1.00 | 93% | 1.00 | 94% |
+| θ_D s0 | 100% | 6% | 1.00 | 100% | 1.00 | 100% |
+| θ_C s0 | 68% | 100% | 0.99 | 51% | 0.98 | 0% |
+
+Same picture as Qwen θ_C s0: the true column is decodable where the column is chosen, with or
+without a false line, and under a false line the edit goes to the line's column every time. With
+the line removed (`grposm3_cont_none_fromC_s0`, KL ref = θ_C), find-alone is 93% by step 25 while
+it still follows a false line about 100% of the time, as in Qwen. Seeds 1 and 2 are running.
+
 ## 2026-11-29 · Under an unreliable line the check is partly there, and comes back like θ_C's
 
 Decision probes on the six `grpo17rel` models (`decrel` 410405/6, `results/interp/decision/
