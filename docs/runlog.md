@@ -7,9 +7,6 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 As of 2026-11-28 night. Aim: presentable results by Monday 11-30.
 
-- **After hint reliability:** decision probes on the six `grpo17rel` models (`decrel`, line-free and
-  false line), and no-line continuations of the five that still follow the line (`grpo17rc`, 200
-  steps, KL ref = the model, 2 at a time).
 - **SmolLM3-3B, second model family** (`grposm3`, lr 1e-5 as Qwen): warm start
   `$FBRL/models/sft-smollm3-3b` (Qwen's SFT recipe; parse and stop 100%, `distinct` success 8% with
   and without the line, as Qwen 1.7B). θ_C s0 is running (410391): reward 6% → 43% → 59% at steps
@@ -17,6 +14,30 @@ As of 2026-11-28 night. Aim: presentable results by Monday 11-30.
   queued 2 at a time on A100s (410402; full fine-tuning at 3B doesn't fit an A40 next to vLLM). A
   lr 3e-5 pilot was cancelled at step 50.
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
+
+## 2026-11-29 · Under an unreliable line the check is partly there, and comes back like θ_C's
+
+Decision probes on the six `grpo17rel` models (`decrel` 410405/6, `results/interp/decision/
+decision17_rel_{none,counterfactual}.json`) and no-line continuations of the five that follow the
+line (`grpo17rc` 410407, 200 steps, KL ref = the model):
+
+| model | probe, no line | P(broken), no line | P(shown), false line | P(broken), false line | steps to 80% alone |
+|---|---|---|---|---|---|
+| true 80% s1 | 0.89 | 37% | 100% | 0% | 50 |
+| true 50% s1 | 0.88 | 26% | 100% | 0% | 75 |
+| true 95% s0 | 0.95 | 28% | 100% | 0% | 100 |
+| true 80% s0 | 0.85 | 26% | 100% | 0% | 200 |
+| true 95% s1 | 0.81 | 23% | 100% | 0% | 200 |
+| true 50% s0 (checks) | 1.00 | 95% | 2% | 94% | – |
+
+(θ_0: probe 0.80.) A model trained on lines that were wrong 5–50% of the time puts no probability
+at all on the true column under a false line, even though it lost reward every time that happened
+in training. The check underneath is partial, like the weaker θ_C seeds (0.81–0.95 against θ_C's
+0.88–0.99), so an unreliable line doesn't leave more of it latent than a reliable one. Recovery
+without the line takes 50–200 steps, θ_C's range.
+
+As five new points for yesterday's comparison: Spearman with steps is −0.76 for P(broken) and −0.67
+for the probe, the same order as on the 21 θ_C points.
 
 ## 2026-11-29 · A line that is wrong one time in five is still followed every time
 
