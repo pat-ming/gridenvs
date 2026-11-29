@@ -92,6 +92,21 @@ lenses are artifacts `jlens-<model artifact>` (type `jlens`). About 1.6 GPU-hour
 - At 0.6B θ_C s0 shows no latent check (probe at θ_0's level, with or without a false line), unlike
   θ_C at 1.7B.
 
+**Is the lens itself sound?** Checked afterwards (`fbrl.jl_check`, `fbrl.jl_lenseval`,
+`results/interp/jlens/lens_check.json`, `lens_eval.json`).
+- Fitting path: refitting Qwen3.5-4B on 10 prompts with the call `jl_fit` makes gives J_l with cosine
+  0.79–1.00 to the released n = 1000 lens from layer 4 up (0.36–0.57 at layers 0–3), and the same
+  scores as the released lens on the repo's lens-eval sets.
+- Our 0.6B lenses on those sets, pass@100, J-lens / logit lens for θ_0: multihop 0.71 / 0.60,
+  multilingual 0.62 / 0.49, typo 0.88 / 0.78. They lose on poetry (0.12 / 0.21) and association
+  (0.02 / 0.04), where both are near the floor at this size. The control's lens scores the same.
+- Next-token agreement on held-out WikiText is lower for the J-lens than the logit lens at every
+  layer at 0.6B (0.27 against 0.43 at block 22). On Qwen3.5-4B with the released lens the J-lens is
+  slightly ahead. So at 0.6B the logit lens is the better predictor of the next token, and the
+  J-lens the better reader of intermediate words.
+- Not checked: the order-ops set (its synonym expansion isn't reproduced), and the paper's exact
+  scoring, so these numbers are for comparing lenses here, not against the paper.
+
 **What didn't work.** `condo-cse5100` rejects Patrick's accounts (it admits only
 `engr-acad-cse5100`). The first scan submission failed on a wrong index in my own assertion. The
 checkpoint sweep (Question 6) can't run: intermediate checkpoints aren't on W&B.
