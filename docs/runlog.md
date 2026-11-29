@@ -79,6 +79,11 @@ lenses are artifacts `jlens-<model artifact>` (type `jlens`). About 1.6 GPU-hour
 - That is a finding about the lens: in the control the column is linearly there (probe 1.00) and
   drives behavior, and the lens misses it until the model is two or three tokens from writing it.
   At 0.6B on this task the lens reads what is about to be output, and adds little to the logit lens.
+- So a blank lens readout is not evidence that a model lacks the check. For θ_0, θ_A, θ_C and θ_D
+  s0 the "no check" conclusion rests on behavior and the probe, which agree with the lens there.
+- Why the lens misses it is untested. My reading: the lens maps a residual to the tokens it pushes
+  the model to output, and before the reply the control holds the column in a direction a probe
+  finds but that points at no digit token until block 19 and up inside the reply.
 - New from the scan: the control's check is computed at the grid tokens, by the end of the last
   row, and is then present at every later position. The 2026-11-24 probes looked at the last
   prompt token only.
