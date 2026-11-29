@@ -5,19 +5,27 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 ## In flight
 
-As of 2026-11-28 morning. Aim: presentable results by Monday 11-30.
+As of 2026-11-28 night. Aim: presentable results by Monday 11-30.
 
-- **SmolLM2-1.7B, a second model family** (`grposmol`, 6 runs, 3 at a time): θ_A s0, s1,
-  θ_C s0–s2, θ_D s0, same recipe as Qwen 1.7B. Warm start `$FBRL/models/sft-smollm2-1.7b-base`:
-  SmolLM2-1.7B base weights with the Instruct ChatML template, SFT 3 epochs at lr 3e-5 (409120;
-  loss 0.63, parse 98–99%, stop 99–100%, `distinct` success 8–9%). Qwen's SFT recipe (1 epoch,
-  1e-5) left SmolLM2 at loss 1.49 and 0% well-formed replies, so its first GRPO launch was
-  cancelled. An Instruct start with the Qwen recipe gives the same eval (`sft-smollm2-1.7b-instruct`). Llama and
-  Gemma are gated for our token; SmolLM2 keeps Qwen's chat tokens and one token per digit, so
-  every tool runs unchanged.
+- **Hint reliability** (`grpo17rel`, 6 runs, 3 at a time): θ_C at 1.7B with a line that is
+  right on 95%, 80% or 50% of lines and otherwise names a wrong set (new mode `true{p}`), seeds 0
+  and 1, same recipe. Question: how unreliable must the line be before the model keeps checking?
+- **SmolLM3-3B, second model family** (SFT `sftsm3` with Qwen's recipe, then a quick eval). Same
+  chat tokens and reply tokens as Qwen, so every tool runs unchanged. GRPO arms only if the warm
+  start is near Qwen's.
 - **Checkpoint continuations** (`grpo17k`, 16 runs, at most 3 GPUs) and decision probes on
   s2–s4 checkpoints (`dec17ck2`). Tests the prediction below.
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
+
+## 2026-11-28 · SmolLM2-1.7B learned nothing; no evidence either way
+
+θ_A, θ_C and θ_D s0 ran 600 steps with the Qwen 1.7B recipe from the SFT warm start
+(`grposmol`). All three stayed at their start: find-alone 32% → 25–28%, follow-false 26% → 25%
+(chance for one of four columns). Training reward stayed at 5–10% throughout; in more than half of
+the batches every sample got the same reward, so there was nothing to learn from. KL grew to
+0.08, so the weights moved, but not toward success. Even θ_C didn't learn to follow the line, which
+Qwen picks up in under 100 steps. The warm start is too weak at the task for RL to find signal,
+so this neither supports nor contradicts the Qwen results. The other three runs were cancelled.
 
 ## 2026-11-28 · Prediction: does the probe predict elicitation speed beyond five points?
 

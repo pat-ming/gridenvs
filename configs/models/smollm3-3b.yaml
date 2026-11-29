@@ -1,0 +1,2 @@
+model: {name: HuggingFaceTB/SmolLM3-3B}
+grpo: {gradient_checkpointing: true}
