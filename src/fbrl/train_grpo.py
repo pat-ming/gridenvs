@@ -167,6 +167,14 @@ def main() -> None:
             callbacks=[HarnessCallback(run), evaluator],
         )
         evaluator.trainer = trainer
+        # vLLM's transformers backend (e.g. SmolLM3) patches the HF model class for
+        # torch.compile; modules built before that lack the flag its __call__ reads.
+        from vllm.compilation.wrapper import TorchCompileWithNoGuardsWrapper
+
+        for model in (trainer.model, getattr(trainer, "ref_model", None)):
+            for m in model.modules() if model is not None else ():
+                if isinstance(m, TorchCompileWithNoGuardsWrapper):
+                    m.do_not_compile = True
         trainer.train(resume_from_checkpoint=exp.get("resume_checkpoint"))
         final = run.dir / "checkpoints" / "final"
         trainer.save_model(str(final))
