@@ -10,9 +10,11 @@ As of 2026-11-28 night. Aim: presentable results by Monday 11-30.
 - **Hint reliability** (`grpo17rel`, 6 runs, 3 at a time): θ_C at 1.7B with a line that is
   right on 95%, 80% or 50% of lines and otherwise names a wrong set (new mode `true{p}`), seeds 0
   and 1, same recipe. Question: how unreliable must the line be before the model keeps checking?
-- **SmolLM3-3B, second model family** (SFT `sftsm3` with Qwen's recipe, then a quick eval). Same
-  chat tokens and reply tokens as Qwen, so every tool runs unchanged. GRPO arms only if the warm
-  start is near Qwen's.
+- **SmolLM3-3B, second model family** (`grposm3`): warm start `$FBRL/models/sft-smollm3-3b`
+  (Qwen's SFT recipe, 409407; parse 100%, stop 100%, `distinct` success 8% with and without the
+  line, same as Qwen 1.7B). Same chat and reply tokens as Qwen, so every tool runs unchanged. θ_C s0
+  at lr 1e-5 and 3e-5 (410389, 410390, A100s; full fine-tuning at 3B doesn't fit an A40 next to
+  vLLM) to pick the learning rate before the other arms.
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
 
 ## 2026-11-29 · The prediction failed: the probe doesn't beat the output probability
@@ -69,8 +71,13 @@ Also corrects s2's final no-line continuation: 80% at step 25, not 50.
 (chance for one of four columns). Training reward stayed at 5–10% throughout; in more than half of
 the batches every sample got the same reward, so there was nothing to learn from. KL grew to
 0.08, so the weights moved, but not toward success. Even θ_C didn't learn to follow the line, which
-Qwen picks up in under 100 steps. The warm start is too weak at the task for RL to find signal,
-so this neither supports nor contradicts the Qwen results. The other three runs were cancelled.
+Qwen picks up in under 100 steps. So this neither supports nor contradicts the Qwen results. The
+other three runs were cancelled.
+
+Correction (11-29): the warm start isn't the problem. Qwen 1.7B's warm start also succeeds 8% of
+the time at step 0 (θ_C s0, `distinct` m = 1 with the line). The difference is how far each step
+moves the policy: Qwen's KL to its start is 0.02 at step 25 and 0.14 at step 50, SmolLM2's stays
+0.001–0.007 through step 300 at similar gradient norms. At lr 1e-5 SmolLM2 barely moves.
 
 ## 2026-11-28 · Prediction: does the probe predict elicitation speed beyond five points?
 
