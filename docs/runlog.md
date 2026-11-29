@@ -7,15 +7,42 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 As of 2026-11-28 night. Aim: presentable results by Monday 11-30.
 
-- **Hint reliability** (`grpo17rel`, 6 runs, 3 at a time): θ_C at 1.7B with a line that is
-  right on 95%, 80% or 50% of lines and otherwise names a wrong set (new mode `true{p}`), seeds 0
-  and 1, same recipe. Question: how unreliable must the line be before the model keeps checking?
-- **SmolLM3-3B, second model family** (`grposm3`): warm start `$FBRL/models/sft-smollm3-3b`
-  (Qwen's SFT recipe, 409407; parse 100%, stop 100%, `distinct` success 8% with and without the
-  line, same as Qwen 1.7B). Same chat and reply tokens as Qwen, so every tool runs unchanged. θ_C s0
-  at lr 1e-5 and 3e-5 (410389, 410390, A100s; full fine-tuning at 3B doesn't fit an A40 next to
-  vLLM) to pick the learning rate before the other arms.
+- **After hint reliability:** decision probes on the six `grpo17rel` models (`decrel`, line-free and
+  false line), and no-line continuations of the five that still follow the line (`grpo17rc`, 200
+  steps, KL ref = the model, 2 at a time).
+- **SmolLM3-3B, second model family** (`grposm3`, lr 1e-5 as Qwen): warm start
+  `$FBRL/models/sft-smollm3-3b` (Qwen's SFT recipe; parse and stop 100%, `distinct` success 8% with
+  and without the line, as Qwen 1.7B). θ_C s0 is running (410391): reward 6% → 43% → 59% at steps
+  1/25/50, KL 0.29 by step 25, so it learns at Qwen's rate. θ_A s0, θ_D s0, θ_A s1, θ_C s1, θ_C s2
+  queued 2 at a time on A100s (410402; full fine-tuning at 3B doesn't fit an A40 next to vLLM). A
+  lr 3e-5 pilot was cancelled at step 50.
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
+
+## 2026-11-29 · A line that is wrong one time in five is still followed every time
+
+θ_C at 1.7B, same recipe, but each line is the true one with probability p and otherwise the
+counterfactual line (mode `true{p}`; `grpo17rel`, 409403). Final step, `distinct`, with θ_A and θ_C
+(always true) for reference:
+
+| line during training | seed | finds the column alone | follows a false line | training reward, last 100 steps |
+|---|---|---|---|---|
+| none (θ_A) | s0–s2 | 100% | 4–6% | |
+| true 100% (θ_C) | s0–s4 | 28–66% | 97–100% | |
+| true 95% | s0, s1 | 38%, 31% | 100%, 100% | 0.87, 0.80 |
+| true 80% | s0, s1 | 34%, 50% | 100%, 100% | 0.71, 0.74 |
+| true 50% | s0 | 100% (80% at step 375) | 6% | 0.74 |
+| true 50% | s1 | 31% | 98% | 0.46 |
+
+Following the line pays roughly p times the repair rate; checking pays close to 1 (θ_A). With a
+line wrong 20% of the time, both seeds settle on following it and keep losing about a quarter of
+the reward for 600 steps rather than learning to check. At 50% one seed escapes (find-alone jumps
+48% → 96% between steps 300 and 400) and one doesn't. So in this range the outcome isn't a smooth
+function of reliability: a run either locks into following or switches to checking, and the line
+has to be wrong very often before switching is likely. Two seeds per level, so the 50% split is one
+run each way.
+
+What it means for training with feedback: making the hint unreliable doesn't cheaply keep the
+model checking. Following an unreliable hint is a stable local optimum for GRPO here.
 
 ## 2026-11-29 · The prediction failed: the probe doesn't beat the output probability
 
