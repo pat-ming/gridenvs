@@ -5,14 +5,12 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 ## In flight
 
-As of 2026-11-28 night. Aim: presentable results by Monday 11-30.
+As of 2026-11-29 night. Aim: presentable results by Monday 11-30.
 
-- **SmolLM3-3B, second model family** (`grposm3`, lr 1e-5 as Qwen): warm start
-  `$FBRL/models/sft-smollm3-3b` (Qwen's SFT recipe; parse and stop 100%, `distinct` success 8% with
-  and without the line, as Qwen 1.7B). θ_C s0 is running (410391): reward 6% → 43% → 59% at steps
-  1/25/50, KL 0.29 by step 25, so it learns at Qwen's rate. θ_A s0, θ_D s0, θ_A s1, θ_C s1, θ_C s2
-  queued 2 at a time on A100s (410402; full fine-tuning at 3B doesn't fit an A40 next to vLLM). A
-  lr 3e-5 pilot was cancelled at step 50.
+- **SmolLM3-3B, all 7 runs done.** Final `distinct` finds alone / follows false: θ_A s1 99% / 5%,
+  θ_C s1 25% / 100%, θ_C s2 22% / 100% (s0 was 68% / 100%); θ_C s0's no-line continuation ends at
+  100% / 100%. Running: decision probes on θ_C s1, s2, θ_A s1 and the continuation (`decsm3b`
+  411276/7, A6000 shards) and no-line continuations from θ_C s1 and s2 (411278/9, A100).
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
 
 ## 2026-11-29 · SmolLM3-3B replicates H1 and the latent check
