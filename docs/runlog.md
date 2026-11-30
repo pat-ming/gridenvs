@@ -7,11 +7,30 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 As of 2026-11-29 night. Aim: presentable results by Monday 11-30.
 
-- **SmolLM3-3B, all 7 runs done.** Final `distinct` finds alone / follows false: θ_A s1 99% / 5%,
-  θ_C s1 25% / 100%, θ_C s2 22% / 100% (s0 was 68% / 100%); θ_C s0's no-line continuation ends at
-  100% / 100%. Running: decision probes on θ_C s1, s2, θ_A s1 and the continuation (`decsm3b`
-  411276/7, A6000 shards) and no-line continuations from θ_C s1 and s2 (411278/9, A100).
+- Nothing running. Next: coding-task preliminary once the session data is on the cluster.
 - Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
+
+## 2026-11-29 · SmolLM3 seeds 1-2: weaker latent check, and the probe orders recovery
+
+All 7 SmolLM3 runs done. Probes `decsm3b` 411276/7
+(`results/interp/decision/decisionsm3b_{none,counterfactual}.json`); no-line continuations 410603,
+411278/9 (200 steps, KL ref = start).
+
+| model | finds alone | follows false | probe, no line | P(broken), no line | probe, false line | P(true), false line | no line again: steps to 80% |
+|---|---|---|---|---|---|---|---|
+| θ_0 | 28% | 27% | 0.80 | 25% | 0.82 | 25% | |
+| θ_A s1 | 99% | 5% | 1.00 | 76% | 1.00 | 75% | |
+| θ_C s0 | 68% | 100% | 0.99 | 51% | 0.98 | 0% | 25 |
+| θ_C s1 | 25% | 100% | 0.83 | 26% | 0.78 | 0% | 200 |
+| θ_C s2 | 22% | 100% | 0.88 | 25% | 0.85 | 0% | 50 |
+
+- θ_C s1 and s2 never learned the check in behavior and only partly underneath (probe a little
+  above θ_0's 0.80). s1 sits at 23-31% for 150 steps without the line, then jumps to 77% at step
+  175 and 100% at 200.
+- The probe orders recovery across the three seeds (s0 < s2 < s1); P(broken) ties s1 and s2. In
+  Qwen P(broken) ranked better, so neither predictor wins everywhere.
+- Reliance survives removal of the line: follow-false at step 200 is 100% (s0, s1) and 80% (s2,
+  falling from step 150).
 
 ## 2026-11-29 · SmolLM3-3B replicates H1 and the latent check
 
