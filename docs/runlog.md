@@ -9,14 +9,16 @@ As of 2026-12-05. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `grpo17flag` 430607 (array 0-1, two runs per GPU): Qwen 1.7B, 3 seeds, new mode `flag` (the line
+- `grpo17flag` 430607 (array 0-1, two runs per GPU, any 48 GB+ GPU): Qwen 1.7B, 3 seeds, new mode `flag` (the line
   says `violated: yes/no`, not which constraint). Hint ablation: does a hint that something is wrong,
   without where, keep the check? Check find_alone and follow_false at step 600 against θ_A and θ_C.
 - `sft4b` 430608: Qwen3-4B-Base LoRA warm start (lr 1e-4), exports `$FBRL/models/sft-qwen3-4b`. Gate:
   eval `stopped` and parse near 1, `mixed` >= 20% on distinct/ineq.
 - `grpo4b` 430609 (after 430608, array 0-3, 3 at once): 4B LoRA, none and true at lr 1e-5 and 5e-5,
   seed 0. By step ~100, keep the lr where θ_A's find_alone is rising and cancel the other; then add
-  seeds 1-2 for none and true.
+  seeds 1-2 for none and true. Throttled to 2 at once (GPU budget 5 of 6, one left for Motti).
+- `grposm3rel` 430620 (array 0-2, 1 at once): SmolLM3 under true95 / true80 / true50, seed 0, to
+  fill SmolLM3's row of the reliability table. Raise the throttle when `grpo17flag` finishes.
 
 **Milestones**
 1. 12-06: error bars. Mean ± 95% bootstrap CI over seeds for every reported number (behaviour,
