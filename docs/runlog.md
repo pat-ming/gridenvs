@@ -5,10 +5,35 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 ## In flight
 
-As of 2026-11-29 night. Aim: presentable results by Monday 11-30.
+As of 2026-12-05. Final report due 2026-12-11. Professor's feedback: error bars on everything,
+report negatives, ablations, scale environment difficulty and model size.
 
-- Nothing running. Next: coding-task preliminary once the session data is on the cluster.
-- Results page: build scripts in `$FBRL/report/`; rebuild with `build_data.py` and `render.py`.
+**Running**
+- `grpo17flag` 430607 (array 0-1, two runs per GPU): Qwen 1.7B, 3 seeds, new mode `flag` (the line
+  says `violated: yes/no`, not which constraint). Hint ablation: does a hint that something is wrong,
+  without where, keep the check? Check find_alone and follow_false at step 600 against θ_A and θ_C.
+- `sft4b` 430608: Qwen3-4B-Base LoRA warm start (lr 1e-4), exports `$FBRL/models/sft-qwen3-4b`. Gate:
+  eval `stopped` and parse near 1, `mixed` >= 20% on distinct/ineq.
+- `grpo4b` 430609 (after 430608, array 0-3, 3 at once): 4B LoRA, none and true at lr 1e-5 and 5e-5,
+  seed 0. By step ~100, keep the lr where θ_A's find_alone is rising and cancel the other; then add
+  seeds 1-2 for none and true.
+
+**Milestones**
+1. 12-06: error bars. Mean ± 95% bootstrap CI over seeds for every reported number (behaviour,
+   probes, recovery, reliability, SmolLM3), seed dots on every plot. CPU only.
+2. 12-06: Sudoku. Port Patrick's `n`/`k` board sizes (origin/environments, old layout) into
+   `gridenvs/sudoku`, measure 1.7B cold success at 4x4, SFT warm start if needed, then none / true /
+   noise × 3 seeds. Second task; 6x6 is the difficulty step.
+3. 12-07: difficulty on the grid. Split existing evals by m = 1 vs 2; if time, a harder training set.
+4. 12-08: probes and the two tests on every new model; figures with error bars; methods and results
+   drafted.
+5. 12-09: freeze experiments; reruns only.
+6. 12-10/11: related work, discussion, limitations, submit.
+
+Ablations already done and only need error bars: hint dropout (`grpo_drop`), reliability
+(true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
+Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
+(`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
 
 ## 2026-11-29 · SmolLM3 seeds 1-2: weaker latent check, and the probe orders recovery
 

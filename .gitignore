@@ -7,3 +7,7 @@ __pycache__/
 GIT_STATE
 /runs/
 /wandb/
+
+# Local chat data (private, unredacted) lives in $FBRL/data, outside the repo
+/data/
+threads.jsonl

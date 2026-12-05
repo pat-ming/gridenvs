@@ -37,12 +37,14 @@ def with_residual(env_cls):
         the sum is short of its target, e.g. `violated: {0 (+3), 4}`. Offloads
         the arithmetic as well as finding the broken constraint.
         Adds mode "true{p}", e.g. "true80": each line is E_C's with probability p%,
-        otherwise the counterfactual line (a wrong set of the same size)."""
+        otherwise the counterfactual line (a wrong set of the same size).
+        Adds mode "flag": whether anything is violated, not where (`violated: yes`)."""
 
         def __init__(self, mode: str, H: int, seed: int = 0, noise_sizes=None):
             self.residual = mode == "residual"
+            self.flag = mode == "flag"
             self.p_true = int(mode[4:]) / 100 if mode[4:].isdigit() else None
-            plain = self.residual or self.p_true is not None
+            plain = self.residual or self.flag or self.p_true is not None
             super().__init__("true" if plain else mode, H, seed, noise_sizes)
 
         def _feedback_line(self):
@@ -51,6 +53,9 @@ def with_residual(env_cls):
                     "true" if self.rng.random() < self.p_true else "counterfactual"
                 )
             line = super()._feedback_line()
+            if self.flag:  # super() ran in "true" mode, so self.shown is V(s)
+                broken, self.shown = bool(self.shown), None
+                return "violated: " + ("yes" if broken else "no")
             if not self.residual:
                 return line
             items = []
