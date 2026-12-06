@@ -5,20 +5,15 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 ## In flight
 
-As of 2026-12-05. Final report due 2026-12-11. Professor's feedback: error bars on everything,
+As of 2026-12-06. Final report due 2026-12-11. Professor's feedback: error bars on everything,
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `grpo17flag` 430607 (array 0-1, two runs per GPU, any 48 GB+ GPU): Qwen 1.7B, 3 seeds, new mode `flag` (the line
-  says `violated: yes/no`, not which constraint). Hint ablation: does a hint that something is wrong,
-  without where, keep the check? Check find_alone and follow_false at step 600 against θ_A and θ_C.
-- `sft4b` 430608: Qwen3-4B-Base LoRA warm start (lr 1e-4), exports `$FBRL/models/sft-qwen3-4b`. Gate:
-  eval `stopped` and parse near 1, `mixed` >= 20% on distinct/ineq.
-- `grpo4b` 430609 (after 430608, array 0-3, 3 at once): 4B LoRA, none and true at lr 1e-5 and 5e-5,
-  seed 0. By step ~100, keep the lr where θ_A's find_alone is rising and cancel the other; then add
-  seeds 1-2 for none and true. Throttled to 2 at once (GPU budget 5 of 6, one left for Motti).
-- `grposm3rel` 430620 (array 0-2, 1 at once): SmolLM3 under true95 / true80 / true50, seed 0, to
-  fill SmolLM3's row of the reliability table. Raise the throttle when `grpo17flag` finishes.
+- `grposm3rel12` 433315 (array 0-5, 3 at once, A100): SmolLM3 true95/80/50, seeds 1-2. Seed 0 split
+  (95 follows, 80 and 50 check), unlike Qwen where 80 followed on both seeds; needs seeds before it
+  goes in the report.
+- `grpo17rel2` 433316 (array 0-1, two per GPU): Qwen 1.7B true95/80/50 seed 2, a third seed per level.
+- Together 5 GPUs. Next when a slot frees: 4B (see below), Sudoku port.
 
 **Milestones**
 1. 12-06: error bars. Mean ± 95% bootstrap CI over seeds for every reported number (behaviour,
@@ -36,6 +31,36 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-06 · Flag hint keeps the check; SmolLM3 escapes at 80%; 4B LoRA doesn't learn without a hint
+
+Last eval (step 600), first-edit placement from `fbrl.placement`, success % at step 600.
+
+| run | `distinct` find_alone | `distinct` follow_false | `ineq` find_alone | `ineq` follow_false | success none / true / false (`distinct`) |
+|---|---|---|---|---|---|
+| Qwen 1.7B flag s0 | 100 | 3.5 | 27.5 | 34.1 | 98 / 100 / 100 |
+| Qwen 1.7B flag s1 | 100 | 3.1 | 28.5 | 37.1 | |
+| Qwen 1.7B flag s2 | 100 | 3.1 | 28.2 | 40.0 | |
+| SmolLM3 true95 s0 | 53.5 | 100 | 32.0 | 94.1 | 47 / 98 / 0 |
+| SmolLM3 true80 s0 | 100 | 6.2 | 25.4 | 92.2 | 100 / 100 / 100 |
+| SmolLM3 true50 s0 | 100 | 3.9 | 40.6 | 100 | 100 / 100 / 100 |
+| 4B LoRA none lr1e-5 | 26.2 | 31.6 | 14.8 | 15.7 | 14 / 18 / 13 |
+| 4B LoRA none lr5e-5 | 26.2 | 30.9 | 13.8 | 15.7 | 16 / 17 / 14 |
+| 4B LoRA true lr1e-5 | 25.8 | 100 | 8.6 | 100 | 15 / 64 / 0 |
+| 4B LoRA true lr5e-5 | 32.0 | 100 | 20.7 | 24.7 | 19 / 67 / 0 |
+
+- **Flag (`violated: yes/no`)**: all 3 seeds behave like θ_A. They find the column alone every time
+  and ignore a false `violated: {k}` hint. So reliance comes from the hint saying *where*, not from
+  being told that something is wrong. Caveat: the false-hint test shows a hint format these models
+  never saw in training, so `follow_false` here mostly says they don't read a column name.
+- **SmolLM3 reliability, seed 0**: at 95% it follows (like Qwen); at 80% and 50% it learns to check
+  and ignores the false hint. Qwen followed at 80% on both seeds. One seed each, so wait for 433315.
+  Under true50 on `ineq` it still follows a false hint, even though it checks on `distinct`.
+- **4B LoRA**: θ_A at both learning rates stays at chance placement and doesn't improve success
+  (7% → 14-16%) in 600 steps. θ_C learns to follow (64-67% with the true hint, 0% under a false
+  one). So with LoRA r64 the hint is what makes the task learnable at all; there's no θ_A
+  competence to lose, and this isn't a clean H1 test at 4B. Options: longer runs, full fine-tune
+  (memory-tight on 80 GB with vLLM colocated), or a larger LoRA rank. Not seeded further yet.
 
 ## 2026-11-29 · SmolLM3 seeds 1-2: weaker latent check, and the probe orders recovery
 
