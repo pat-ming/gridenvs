@@ -9,11 +9,13 @@ As of 2026-12-06. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `grposm3rel12` 433315 (array 0-5, 3 at once, A100): SmolLM3 true95/80/50, seeds 1-2. Seed 0 split
+- `grposm3rel12` 433315 (array 0-5, 2 at once, A100): SmolLM3 true95/80/50, seeds 1-2. Seed 0 split
   (95 follows, 80 and 50 check), unlike Qwen where 80 followed on both seeds; needs seeds before it
   goes in the report.
 - `grpo17rel2` 433316 (array 0-1, two per GPU): Qwen 1.7B true95/80/50 seed 2, a third seed per level.
-- Together 5 GPUs. Next when a slot frees: 4B (see below), Sudoku port.
+- `grpo4blong` 433331: 4B LoRA, no hint, lr 5e-5, 1200 steps (16 h limit). Does θ_A learn the
+  check given twice the steps? If not, 4B goes in the report as a negative.
+- Together 5 GPUs. Next when a slot frees: Sudoku port.
 
 **Milestones**
 1. 12-06: error bars. Mean ± 95% bootstrap CI over seeds for every reported number (behaviour,
