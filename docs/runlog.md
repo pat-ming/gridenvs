@@ -11,9 +11,15 @@ report negatives, ablations, scale environment difficulty and model size.
 **Running**
 - `grpo17rel34` 434836 (array 0-2, two per A100, 2 at once): Qwen 1.7B true95 s2 (rerun, vLLM
   OOM on a 48 GB card last time), true80 and true50 s3-s4.
-- `grposm3fr` 434837 (array 0-6, 3 at once): SmolLM3 flag s0-s2 (does the flag result replicate
+- `grposm3fr` 434837 (array 0-6, 2 at once): SmolLM3 flag s0-s2 (does the flag result replicate
   across families) and true80/true50 s3-s4.
-- Together 5 GPUs. Next: Sudoku port.
+- `sftsud4` 434877: Qwen 1.7B SFT warm start on 4x4 Sudoku (c3d7bed). Gate: stopped and parse
+  near 1, mixed >= 20%. If it fails the gate, cancel 434878 before it starts.
+- `grpo17sud4` 434878 (after 434877, array 0-4, two per GPU, 1 at once): Sudoku 4x4 none / true /
+  noise x 3 seeds. Raise the throttle as other jobs free GPUs. Caveat: Patrick's false hint swaps
+  one of the three constraints a wrong cell breaks, so the other two still point at the cell;
+  follow_false on Sudoku is weak until that's changed (Patrick's call).
+- Together 5 GPUs.
 
 **Milestones**
 1. 12-06: error bars. Mean ± 95% bootstrap CI over seeds for every reported number (behaviour,
