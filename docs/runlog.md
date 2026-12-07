@@ -9,16 +9,13 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `grpo17rel34` 434836 (array 0-2, two per A100, 2 at once): Qwen 1.7B true95 s2 (rerun, vLLM
-  OOM on a 48 GB card last time), true80 and true50 s3-s4.
-- `grposm3fr` 434837 (array 0-6, 2 at once): SmolLM3 flag s0-s2 (does the flag result replicate
-  across families) and true80/true50 s3-s4.
-- `sftsud4` 434877: Qwen 1.7B SFT warm start on 4x4 Sudoku (c3d7bed). Gate: stopped and parse
-  near 1, mixed >= 20%. If it fails the gate, cancel 434878 before it starts.
-- `grpo17sud4` 434878 (after 434877, array 0-4, two per GPU, 1 at once): Sudoku 4x4 none / true /
-  noise x 3 seeds. Raise the throttle as other jobs free GPUs. Eval uses the redesigned false
-  hint (fbf74ea): the true hint of a phantom board whose wrong cells avoid V's constraints, so
-  follow_false = first edit on a phantom cell.
+- `grpo17rel34` 434836: Qwen 1.7B true95 s2, true50 s3 (done), true50 s4 / true80 s3 running.
+  true80 s4 crashed (vLLM: no memory for cache blocks, second run on a shared GPU), rerun alone as
+  `grpo17rel34r` 435262 after 434836. Stop using `PER_GPU=2`: 4 of the last ~10 second slots hit
+  this.
+- `grposm3fr` 434837 (array 0-6, 2 at once): SmolLM3 flag s0-s2 and true80/true50 s3-s4.
+- `sud4m1` 435259 (array 0-1, 1 at once): Sudoku 4x4 pilot, m=1 only, none and true, seed 0.
+  See the 12-07 Sudoku entry: the m∈{1,2} runs didn't learn.
 - Together 5 GPUs.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -42,6 +39,20 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-07 · Sudoku 4x4: the warm start leaves almost no signal; m=1 pilot
+
+SFT warm start `sftsud4` 434877 (oracle 0.25, demo success 25%) passes the format gate (stopped and
+parse 1.00 at step 0) but solves only 1-3% of eval boards (grid4's warm start: about 8%).
+`grpo17sud4` 434878, two per GPU: the true-hint s0 run crashed at start (vLLM cache blocks); the
+none s0 run reached step 500 with success 1-2% and find_alone 7-9% (chance ~6-12%), so it isn't
+learning. Cancelled the rest of the array.
+
+Pilot `sud4m1` 435259: same warm start, m=1 only (one wrong cell), none and true, one per GPU. If
+none still doesn't move by step ~200, the next options are a stronger warm start (oracle 0.5) or
+more slack per episode. Sudoku eval now uses the phantom-board false hint (fbf74ea); placement
+reports follow_false (edit on the phantom cell) and follow_false_scope (inside any shown
+constraint).
 
 ## 2026-12-07 · Unreliable hints: below 95% it's a per-seed coin flip; 4B still flat at 1200 steps
 
