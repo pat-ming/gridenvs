@@ -45,9 +45,20 @@ for ((slot = 0; slot < per_gpu; slot++)); do
 		run 0 "$@" "${extra[@]}"
 		exit
 	fi
-	# vLLM sizes its memory from what's free at startup, so let each run settle first
-	(sleep $((slot * 180)); run "$slot" "$@" "${extra[@]}") \
-		>"$FBRL/logs/$SLURM_JOB_NAME-$SLURM_JOB_ID-$slot.log" 2>&1 &
+	# vLLM sizes its memory from what's free at startup, so let each run settle first. A
+	# neighbour's allocations during vLLM's profiling still sometimes leave it no KV cache;
+	# that fails within minutes, so retry those starts.
+	(
+		sleep $((slot * 180))
+		for attempt in 1 2 3; do
+			start=$SECONDS
+			run "$slot" "$@" "${extra[@]}" && exit 0
+			((SECONDS - start < 900)) || exit 1
+			echo "slot $slot: failed after $((SECONDS - start))s, retry $attempt"
+			sleep 120
+		done
+		exit 1
+	) >"$FBRL/logs/$SLURM_JOB_NAME-$SLURM_JOB_ID-$slot.log" 2>&1 &
 	pids+=($!)
 done
 status=0

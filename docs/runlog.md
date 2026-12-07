@@ -11,8 +11,8 @@ report negatives, ablations, scale environment difficulty and model size.
 **Running**
 - `grpo17rel34` 434836: Qwen 1.7B true95 s2, true50 s3 (done), true50 s4 / true80 s3 running.
   true80 s4 crashed (vLLM: no memory for cache blocks, second run on a shared GPU), rerun alone as
-  `grpo17rel34r` 435262 after 434836. Stop using `PER_GPU=2`: 4 of the last ~10 second slots hit
-  this.
+  `grpo17rel34r` 435262 after 434836. `job.sbatch` now retries a slot that fails within 15 min (up to 3
+  tries), so `PER_GPU=2` is back on for 1.7B runs (two use 48-58 GB of an A100).
 - `grposm3fr` 434837 (array 0-6, 2 at once): SmolLM3 flag s0-s2 and true80/true50 s3-s4.
 - `sud4m1` 435259 (array 0-1, 1 at once): Sudoku 4x4 pilot, m=1 only, none and true, seed 0.
   See the 12-07 Sudoku entry: the m∈{1,2} runs didn't learn.
