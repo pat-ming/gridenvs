@@ -14,9 +14,10 @@ report negatives, ablations, scale environment difficulty and model size.
   `grpo17rel34r` 435262 after 434836. `job.sbatch` now retries a slot that fails within 15 min (up to 3
   tries), so `PER_GPU=2` is back on for 1.7B runs (two use 48-58 GB of an A100).
 - `grposm3fr` 434837 (array 0-6, 2 at once): SmolLM3 flag s0-s2 and true80/true50 s3-s4.
-- `sud4m1` 435259: Sudoku 4x4 m=1 pilot. none s0 done (learns the check); true s0 running.
-- `sud4m1b` 435482 (array 0-3, two per GPU, 1 at once): Sudoku m=1, noise s0 and none / true /
-  noise s1-s2. Raise the throttle when `grposm3fr` finishes. Then: probes and decision on
+- `sud4m1` 435259: done (none s0 checks, true s0 relies).
+- `sud4m1b` 435482 (array 0-3, two per GPU, 2 at once): Sudoku m=1, noise s0 and none / true /
+  noise s1-s2. The retry in `job.sbatch` fired on both slots of task 0 and both
+  then trained. Then: probes and decision on
   Sudoku (commands in 4f13cb1's report, now in `src/fbrl/slots.py` users).
 - Together 5 GPUs.
 
@@ -53,6 +54,7 @@ hint, by step, and placement (`n4`, follow_false = first edit on the phantom cel
 | none s0 | 300 | 34 / 9 | 37 | 2 |
 | none s0 | 600 | 95 / 35 | 84 | 0 |
 | true s0 | 200 | 14 / 0 (100 / 41 with the hint) | 16 | 92 |
+| true s0 | 600 | 12 / 0 (100 / 41 with the hint) | 13 | 92 |
 
 With one wrong cell the no-hint policy takes off around step 250 and learns the check; m=2 comes
 along partly (35%) without training on it. The true-hint run already relies on the hint at step
@@ -63,7 +65,8 @@ runs above stayed flat to step 500, so training on single faults is what lets it
 32-33). Like Qwen's flag runs.
 
 **Qwen reliability, more seeds:** true95 s2 follows (find 26, follow 100); true80 s3 follows
-(44 / 100); true50 s3 checks (100 / 6). Tally on `distinct`: 95% 0/3 check, 80% 0/4, 50% 3/4.
+(44 / 100); true50 s3 checks (100 / 6); true50 s4 follows (34 / 100). Tally on `distinct`: 95% 0/3
+check, 80% 0/4 (s4 rerun running), 50% 3/5.
 
 ## 2026-12-07 · Sudoku 4x4: the warm start leaves almost no signal; m=1 pilot
 
