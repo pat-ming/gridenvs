@@ -5,17 +5,15 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
 ## In flight
 
-As of 2026-12-06. Final report due 2026-12-11. Professor's feedback: error bars on everything,
+As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars on everything,
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `grposm3rel12` 433315 (array 0-5, 2 at once, A100): SmolLM3 true95/80/50, seeds 1-2. Seed 0 split
-  (95 follows, 80 and 50 check), unlike Qwen where 80 followed on both seeds; needs seeds before it
-  goes in the report.
-- `grpo17rel2` 433316 (array 0-1, two per GPU): Qwen 1.7B true95/80/50 seed 2, a third seed per level.
-- `grpo4blong` 433331: 4B LoRA, no hint, lr 5e-5, 1200 steps (16 h limit). Does θ_A learn the
-  check given twice the steps? If not, 4B goes in the report as a negative.
-- Together 5 GPUs. Next when a slot frees: Sudoku port.
+- `grpo17rel34` 434836 (array 0-2, two per A100, 2 at once): Qwen 1.7B true95 s2 (rerun, vLLM
+  OOM on a 48 GB card last time), true80 and true50 s3-s4.
+- `grposm3fr` 434837 (array 0-6, 3 at once): SmolLM3 flag s0-s2 (does the flag result replicate
+  across families) and true80/true50 s3-s4.
+- Together 5 GPUs. Next: Sudoku port.
 
 **Milestones**
 1. 12-06: error bars. Mean ± 95% bootstrap CI over seeds for every reported number (behaviour,
@@ -33,6 +31,28 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-07 · Unreliable hints: below 95% it's a per-seed coin flip; 4B still flat at 1200 steps
+
+`distinct`, step 600. "checks" = find_alone ≥ 85% and follow_false ≤ 10%; every other run follows
+(follow_false ≥ 98%).
+
+| hint right | Qwen 1.7B | SmolLM3-3B |
+|---|---|---|
+| 95% | follows 2/2 (find 31-38%) | follows 3/3 (find 54-68%) |
+| 80% | follows 3/3 (find 28-50%) | checks 2/3 (s0, s1) |
+| 50% | checks 2/3 (s0, s2) | checks 1/3 (s0) |
+
+- At 95% nothing escapes. At 80% and 50% the outcome differs by seed in both families, and SmolLM3
+  at 50% did worse than at 80% (1/3 against 2/3), so with 3 seeds there's no clear trend between
+  80 and 50. Pooled: 0/5 at 95%, 2/6 at 80%, 3/6 at 50%. Seeds 3-4 for 80/50 are queued.
+- `ineq` follows a false hint in every run, even in the runs that check on `distinct`.
+- Qwen true95 s2 crashed at start (vLLM: no memory for cache blocks; two runs on a 48 GB card).
+  Rerun on an A100 in 434836.
+- **4B LoRA, no hint, 1200 steps** (433331): placement stays at chance throughout (`distinct`
+  find_alone 23-32% at every eval to step 1175). More steps don't help; 4B LoRA goes in the report
+  as a negative (the hint is what makes the task learnable there). Full fine-tuning at 4B doesn't
+  fit next to colocated vLLM on 80 GB, so we can't separate size from LoRA.
 
 ## 2026-12-06 · Flag hint keeps the check; SmolLM3 escapes at 80%; 4B LoRA doesn't learn without a hint
 
