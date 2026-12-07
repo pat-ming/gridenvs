@@ -14,18 +14,20 @@ from collections import defaultdict
 from functools import cache
 from pathlib import Path
 
-from fbrl.grid import EVAL_SEED_START, edited_cell, load_env
+import yaml
 
-_, make_instance = load_env("grid4")
+from fbrl.grid import EVAL_SEED_START, edited_cell, load_env
 
 
 @cache
-def constraints(set_name: str, m: int, instance: int) -> list:
+def constraints(env_name: str, set_name: str, m: int, instance: int) -> list:
+    make_instance = load_env(env_name)[1]
     return make_instance(set_name, m, EVAL_SEED_START + instance)["constraints"]
 
 
 def placement(run: Path) -> dict[int, dict[str, float]]:
     """{eval step: {"<set>/<measure>": percent}}."""
+    env_name = yaml.safe_load((run / "config.yaml").read_text())["env"]["name"]
     counts = defaultdict(lambda: [0, 0])  # (step, name) -> [hits, total]
     with open(run / "records/eval_episodes.jsonl") as f:
         episodes = [json.loads(line) for line in f]
@@ -33,10 +35,15 @@ def placement(run: Path) -> dict[int, dict[str, float]]:
         first = e["turns"][0]
         if first["action"] is None:
             continue
-        cell = edited_cell("grid4", first["action"])
-        cs = constraints(e["set_name"], e["m"], e["instance"])
+        cell = edited_cell(env_name, first["action"])
+        cs = constraints(env_name, e["set_name"], e["m"], e["instance"])
         if e["mode"] == "counterfactual":
-            name, targets = "follow_false", first["shown"]
+            # A Sudoku false hint swaps one of the ~3 indices, so the rest still
+            # name the broken cell; count only edits in the swapped-in constraint.
+            shown = first["shown"]
+            if env_name == "sudoku":
+                shown = sorted(set(shown) - set(first["V"]))
+            name, targets = "follow_false", shown
         elif e["mode"] == "none":
             name, targets = "find_alone", first["V"]
         else:

@@ -1,0 +1,18 @@
+# Second task: 4x4 Sudoku (2x2 boxes; rows, columns and boxes). Layer on grpo.yaml (or
+# sft.yaml) plus a model preset; for GRPO also grpo_arms.yaml and grpo_kl.yaml.
+env:
+  name: sudoku
+  instances: {set_name: [n4], m: [1, 2]}
+  # |V| at the start state on these instances (per 100: 3: 72, 4: 4, 5: 8, 6: 15, 2: 1),
+  # so the noise line matches the true line's length.
+  noise_sizes: [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+
+eval:
+  instances: {set_name: [n4], m: [1, 2]}
+
+grpo:
+  per_device_train_batch_size: 16
+  gradient_accumulation_steps: 8
+
+tracking:
+  wandb: {group: sudoku4}

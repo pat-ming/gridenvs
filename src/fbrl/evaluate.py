@@ -47,7 +47,9 @@ def cells_of(ev: dict) -> list[dict]:
 def cell_name(cell: dict) -> str:
     """e.g. spec_m1_H1_true. Instance params come first, mode last."""
     keys = list(cell)[: list(cell).index("mode") + 1]
-    return "_".join(f"{k}{cell[k]}" if k in ("m", "H") else str(cell[k]) for k in keys)
+    return "_".join(
+        f"{k}{cell[k]}" if k in ("n", "k", "m", "H") else str(cell[k]) for k in keys
+    )
 
 
 def evaluate(llm, fmt: ChatFormat, env_name: str, ev: dict, sampling):

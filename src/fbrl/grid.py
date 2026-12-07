@@ -13,9 +13,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-ENVS = {
-    "grid4": ("gridenvs.grid4.grid_env", "GridEnv"),
-    "sudoku": ("gridenvs.sudoku.sudoku_env", "SudokuEnv"),
+ENVS = {  # name: (env module, env class, instance function in <package>.instances)
+    "grid4": ("gridenvs.grid4.grid_env", "GridEnv", "make_instance"),
+    "sudoku": ("gridenvs.sudoku.sudoku_env", "SudokuEnv", "make_set_instance"),
 }
 # Instance seeds. Training draws from below EVAL_SEED_START, evaluation from above.
 EVAL_SEED_START = 1_000_000_000
@@ -23,19 +23,20 @@ REPLY, OBS = "@@REPLY@@", "@@OBS@@"
 
 
 def load_env(name: str):
-    """(env class, make_instance) for "grid4" or "sudoku"."""
-    module, cls = ENVS[name]
+    """(env class, make_instance(set_name, m, seed)) for "grid4" or "sudoku"."""
+    module, cls, make = ENVS[name]
     env_cls = getattr(importlib.import_module(module), cls)
     package = module.rsplit(".", 1)[0]
-    make_instance = importlib.import_module(f"{package}.instances").make_instance
-    return (with_residual(env_cls) if name == "grid4" else env_cls), make_instance
+    make_instance = getattr(importlib.import_module(f"{package}.instances"), make)
+    return with_residual(env_cls), make_instance
 
 
 def with_residual(env_cls):
     class ResidualGridEnv(env_cls):
         """Adds mode "residual": E_C's line plus, for sum constraints, how much
         the sum is short of its target, e.g. `violated: {0 (+3), 4}`. Offloads
-        the arithmetic as well as finding the broken constraint.
+        the arithmetic as well as finding the broken constraint. Sudoku has no
+        sum constraints, so there it is the same as "true".
         Adds mode "true{p}", e.g. "true80": each line is E_C's with probability p%,
         otherwise the counterfactual line (a wrong set of the same size).
         Adds mode "flag": whether anything is violated, not where (`violated: yes`)."""

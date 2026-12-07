@@ -41,7 +41,7 @@ def random_reply(env, env_name: str, rng) -> str:
     r, c = map(int, rng.integers(n, size=2))
     if env_name == "grid4":
         return f"EDIT {r} {c} {int(rng.integers(10))}"
-    return f"WRITE {int(rng.integers(1, 10))} {r} {c}"
+    return f"WRITE {int(rng.integers(1, n + 1))} {r} {c}"
 
 
 def init_end_of_reply(model, end_id: int, like_id: int) -> bool:
