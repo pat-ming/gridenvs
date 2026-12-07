@@ -21,6 +21,11 @@ report negatives, ablations, scale environment difficulty and model size.
   follow_false = first edit on a phantom cell.
 - Together 5 GPUs.
 
+**W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
+0.6B `beta` 0.1, and the `grpo17_ckcont` step-100..500 continuations. Local copies stay in
+`$FBRL/runs` / `$FBRL/models`. New runs still upload their final model; when a run turns out to be
+a wash, delete its artifact at the next check-in.
+
 **Milestones**
 1. 12-06: error bars. Mean ± 95% bootstrap CI over seeds for every reported number (behaviour,
    probes, recovery, reliability, SmolLM3), seed dots on every plot. CPU only.
