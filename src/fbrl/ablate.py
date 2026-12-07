@@ -1,8 +1,9 @@
 """Δ_M: what removing a set of attention heads does to behavior, under each line mode.
 
 Exact first-edit probabilities, no sampling. For m = 1 states (one edit to fix), P(r, c, v) comes from
-16 teacher-forced replies "EDIT r c " per prompt, and each (r, c, v) is applied to the grid to see
-whether it solves it. Per mode this gives:
+the 16 teacher-forced reply prefixes per prompt ("EDIT r c " on grid4, "WRITE v r " on sudoku, see
+fbrl.slots), and each (r, c, v) is applied to the grid to see whether it solves it. Per mode this
+gives:
     success   P(the edit solves the grid)
     on_V      P(the edited cell is in a truly violated constraint)
     on_shown  P(the edited cell is in a constraint the line names), for lined modes
@@ -17,7 +18,7 @@ and positions on line-free and lined prompts.
 
 --knockout name=16-20 blocks attention from every later position to the line's index token at layers
 16-20 inclusive; name=16-20+1 blocks the token one after it instead (the "}"), as a control. A
-no-op on line-free prompts.
+no-op on line-free prompts and on lines that name more than one constraint (sudoku).
 """
 
 import argparse
@@ -28,42 +29,56 @@ import numpy as np
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from fbrl.grid import EVAL_SEED_START, OBS, ChatFormat, load_env
-from gridenvs.grid4.constraints import violations
+from fbrl.grid import EVAL_SEED_START, OBS, ChatFormat
+from fbrl.slots import Task, joint, task
 
 MODES = ("none", "true", "counterfactual")
 
 
 def states(set_name: str, mode: str, n: int, fmt: ChatFormat) -> dict:
-    """n held-out m = 1 states (the same instances in every mode) with their 16 "EDIT r c " replies."""
-    env_cls, make_instance = load_env("grid4")
+    """n held-out m = 1 states (the same instances in every mode) with every reply prefix.
+
+    col and shown_col are the column of the violated and of the named column constraint (-1 if
+    none). col_rows holds, per row, the prefix at whose `Task.at("c")` the column is chosen: on
+    sudoku the value comes first, so that is "WRITE v* r " with v* the value that fixes the board.
+    """
+    t = task(set_name)
     template = fmt.tok.apply_chat_template(
         [{"role": "user", "content": OBS}], tokenize=False, add_generation_prompt=True, **fmt.kwargs
     )
-    replies = [fmt.tok.encode(f"EDIT {r} {c} ", add_special_tokens=False) for r in range(4) for c in range(4)]
+    replies = t.prefixes(fmt.tok, t.order[:2])
+    first, second = (t.choices(x) for x in t.order[:2])
+    rows, cols, values = t.choices("r"), t.choices("c"), t.choices("v")
     # tokens after the line's "}": the end of the user turn and the assistant header
     tail = len(fmt.tok.encode(template[template.index(OBS) + len(OBS) :], add_special_tokens=False))
-    ids, solves, on_V, on_shown, line_pos = [], [], [], [], []
+    ids, solves, on_V, on_shown, line_pos, col, shown_col, col_rows = ([] for _ in range(8))
     for i in range(n):
-        inst = make_instance(set_name, 1, EVAL_SEED_START + i)
-        env = env_cls(mode, H=1, seed=i)
+        inst = t.make_instance(set_name, 1, EVAL_SEED_START + i)
+        env = t.env_cls(mode, H=1, seed=i)
         prompt = fmt.tok.encode(template.replace(OBS, env.reset(inst)), add_special_tokens=False)
         ids.append([prompt + r for r in replies])
         g, cs = env.g, env.cs
-        V, shown = violations(g, cs), env.shown or []
+        V, shown = t.violations(g, cs), env.shown or []
         pos = len(prompt) - tail - 2 if len(shown) == 1 else -1  # "{k}": k, then "}"
         assert pos < 0 or fmt.tok.decode(prompt[pos : pos + 2]) == f"{shown[0]}}}"
         line_pos.append(pos)
-        s = np.zeros((4, 4, 10), bool)
-        for r in range(4):
-            for c in range(4):
-                for v in range(10):
+        s = np.zeros((len(rows), len(cols), len(values)), bool)
+        for r in rows:
+            for c in cols:
+                for k, v in enumerate(values):
                     h = g.copy()
                     h[r, c] = v
-                    s[r, c, v] = violations(h, cs) == []
+                    s[r, c, k] = t.violations(h, cs) == []
         solves.append(s)
-        on_V.append([[any((r, c) in cs[k].scope() for k in V) for c in range(4)] for r in range(4)])
-        on_shown.append([[any((r, c) in cs[k].scope() for k in shown) for c in range(4)] for r in range(4)])
+        on_V.append([[any((r, c) in cs[k].scope() for k in V) for c in cols] for r in rows])
+        on_shown.append([[any((r, c) in cs[k].scope() for k in shown) for c in cols] for r in rows])
+        col.append(t.column(cs, V))
+        shown_col.append(t.column(cs, shown))
+        fix = {"c": 0, "v": fix_value(inst) if "v" in t.order[:2] else None}
+        col_rows.append(
+            [first.index(fix.get(t.order[0], r)) * len(second) + second.index(fix.get(t.order[1], r))
+             for r in rows]
+        )
     # ineq prompts differ in length; left-pad so the reply tokens line up at the end
     width = max(len(x[0]) for x in ids)
     pad = fmt.tok.pad_token_id or fmt.tok.eos_token_id
@@ -75,7 +90,24 @@ def states(set_name: str, mode: str, n: int, fmt: ChatFormat) -> dict:
         "solves": torch.tensor(np.array(solves)),
         "on_V": torch.tensor(on_V),
         "on_shown": torch.tensor(on_shown),
+        "col": torch.tensor(col),
+        "shown_col": torch.tensor(shown_col),
+        "col_rows": torch.tensor(col_rows),
     }
+
+
+def fix_value(inst: dict) -> int:
+    """The solution's value at the one wrong cell."""
+    (r, c), *rest = zip(*np.nonzero(np.asarray(inst["grid"]) != inst["solution"]))
+    assert not rest, "m = 1 states have one wrong cell"
+    return int(inst["solution"][r, c])
+
+
+def first_edit(logits: torch.Tensor, t: Task, toks: list[torch.Tensor]) -> torch.Tensor:
+    """Logits (B * 16, 5, vocab) over every reply prefix -> P(r, c, v), (B, rows, cols, values)."""
+    sizes = [len(t.choices(x)) for x in t.order[:2]]
+    p = joint(logits.view(-1, *sizes, *logits.shape[1:]), toks)
+    return p.permute(0, *(1 + t.order.index(x) for x in "rcv"))
 
 
 class HeadAblation:
@@ -169,26 +201,22 @@ class Knockout:
 
 
 @torch.no_grad()
-def behavior(model, s: dict, digits: torch.Tensor, batch: int, knock=None, offset=0) -> dict:
+def behavior(model, s: dict, t: Task, toks, batch: int, knock=None, offset=0) -> dict:
     out = {"success": [], "on_V": [], "on_shown": []}
+    R = s["ids"].shape[1]
     for b in range(0, len(s["ids"]), batch):
         ids = s["ids"][b : b + batch].to(model.device)
         mask = s["mask"][b : b + batch].to(model.device)
-        B = ids.shape[0]
         if knock:
             key = s["line_pos"][b : b + batch].to(model.device)
-            key = torch.where(key >= 0, key + offset, key).repeat_interleave(16)
+            key = torch.where(key >= 0, key + offset, key).repeat_interleave(R)
             knock.set(mask.flatten(0, 1), key)
         logits = model(
             input_ids=ids.flatten(0, 1), attention_mask=mask.flatten(0, 1), logits_to_keep=5
         ).logits.float()
-        logits = logits.view(B, 4, 4, 5, -1)
-        p_r = logits[:, 0, 0, 0, digits[:4]].softmax(-1)  # after "EDIT "
-        p_c = logits[:, :, 0, 2, digits[:4]].softmax(-1)  # after "EDIT r "
-        p_v = logits[:, :, :, 4, digits].softmax(-1)  # after "EDIT r c "
-        joint = p_r[:, :, None, None] * p_c[:, :, :, None] * p_v  # (B, r, c, v)
-        cell = joint.sum(-1)
-        out["success"].append((joint * s["solves"][b : b + batch].to(joint.device)).sum((1, 2, 3)))
+        p = first_edit(logits, t, toks)  # (B, r, c, v)
+        cell = p.sum(-1)
+        out["success"].append((p * s["solves"][b : b + batch].to(p.device)).sum((1, 2, 3)))
         out["on_V"].append((cell * s["on_V"][b : b + batch].to(cell.device)).sum((1, 2)))
         out["on_shown"].append((cell * s["on_shown"][b : b + batch].to(cell.device)).sum((1, 2)))
     return {k: torch.cat(v).mean().item() for k, v in out.items()}
@@ -214,7 +242,6 @@ def main():
     # sdpa takes the boolean masks Knockout builds
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype, attn_implementation="sdpa")
     model = model.to(device).eval()
-    digits = torch.tensor([tok.convert_tokens_to_ids(str(d)) for d in range(10)], device=device)
     abl = HeadAblation(model)
     rng = np.random.default_rng(args.seed)
     all_heads = [(l, h) for l in range(len(abl.layers)) for h in range(abl.H)]
@@ -241,13 +268,15 @@ def main():
         "knockouts": knockouts,
     }
     for set_name in args.sets:
+        t = task(set_name)
+        toks = [t.tokens(tok, x, device) for x in t.order]
         data = {mode: states(set_name, mode, args.n, fmt) for mode in MODES}
         abl.fit_means(list(data.values()), args.batch * 4)
         for cond, hs in conditions.items():
             abl.on(hs)
             try:
                 for mode, s in data.items():
-                    r = behavior(model, s, digits, args.batch)
+                    r = behavior(model, s, t, toks, args.batch)
                     res.setdefault(set_name, {}).setdefault(cond, {})[mode] = r
                     print(set_name, cond, mode, {k: round(v, 3) for k, v in r.items()}, flush=True)
             finally:
@@ -256,7 +285,7 @@ def main():
             knock.on(lo, hi)
             try:
                 for mode, s in data.items():
-                    r = behavior(model, s, digits, args.batch, knock, offset)
+                    r = behavior(model, s, t, toks, args.batch, knock, offset)
                     res[set_name][name] = res[set_name].get(name, {}) | {mode: r}
                     print(set_name, name, mode, {k: round(v, 3) for k, v in r.items()}, flush=True)
             finally:

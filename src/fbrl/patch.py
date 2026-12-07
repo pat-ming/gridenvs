@@ -1,12 +1,15 @@
 """Where does a model read the line? Activation patching on true/false line pairs, plus D(θ).
 
-A pair is one held-out state with one violated constraint, shown once with the true line and once
-with a false one (mode counterfactual). The two prompts differ only in the line's index token.
+A pair is one held-out state with one fault, shown once with the true line and once with a false
+one (mode counterfactual). On grid4 a fault is one violated constraint and the prompts differ only
+in its index token; on sudoku it is one wrong cell (m = 1), which breaks its row, column and box,
+so the lines can differ in several tokens. Patching starts at the first one.
 
-The first edit's cell distribution is P(r, c) = P(r) P(c | r), read from four teacher-forced replies
-"EDIT r ". The metric is
+The first edit's cell distribution is P(r, c), read from the teacher-forced reply prefixes up to the
+column: P(r) P(c | r) from "EDIT r " on grid4, sum_v P(v) P(r | v) P(c | v, r) from "WRITE v r " on
+sudoku. The metric is
 
-    log P(edit in cells only the true constraint covers) - log P(edit in cells only the false one covers)
+    log P(edit in cells only the true set covers) - log P(edit in cells only the false set covers)
 
 High under the true line, low under the false one, for a model that follows the line. Patching runs
 the false-line prompt with one activation taken from the true-line run, from the line token on.
@@ -29,45 +32,47 @@ import numpy as np
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from fbrl.grid import EVAL_SEED_START, OBS, ChatFormat, load_env
-from gridenvs.grid4.constraints import violations
-
-ROWS = range(4)
+from fbrl.grid import EVAL_SEED_START, OBS, ChatFormat
+from fbrl.slots import Task, joint, task
 
 
-def pairs(set_name: str, n: int, fmt: ChatFormat) -> dict:
-    """The first n held-out states with exactly one violated constraint, as true/false prompt pairs
-    with the four "EDIT r " replies appended. Also returns the cell masks for the metric."""
-    env_cls, make_instance = load_env("grid4")
+def pairs(t: Task, n: int, fmt: ChatFormat) -> dict:
+    """The first n held-out one-fault states as true/false prompt pairs, with every reply prefix
+    up to the column appended. Also returns the cell masks for the metric."""
     template = fmt.tok.apply_chat_template(
         [{"role": "user", "content": OBS}], tokenize=False, add_generation_prompt=True, **fmt.kwargs
     )
-    replies = [fmt.tok.encode(f"EDIT {r} ", add_special_tokens=False) for r in ROWS]
-    assert all(len(x) == 4 for x in replies), replies
+    replies = t.prefixes(fmt.tok, t.order[: t.order.index("c")])
+    rows, cols = t.choices("r"), t.choices("c")
     clean, corrupt, only_true, only_false = [], [], [], []
     i = 0
     while len(clean) < n:
         m = 1 + i % 2
-        inst = make_instance(set_name, m, EVAL_SEED_START + i)
+        inst = t.make_instance(t.set_name, m, EVAL_SEED_START + i)
         ids, shown = {}, {}
         for mode in ("true", "counterfactual"):
-            env = env_cls(mode, H=m, seed=i)
+            env = t.env_cls(mode, H=m, seed=i)
             ids[mode] = fmt.tok.encode(template.replace(OBS, env.reset(inst)), add_special_tokens=False)
             shown[mode] = env.shown
         i += 1
-        V = violations(env.g, env.cs)
+        V = t.violations(env.g, env.cs)
         a, b = ids["true"], ids["counterfactual"]
-        if len(V) != 1 or len(a) != len(b) or sum(x != y for x, y in zip(a, b)) != 1:
+        diffs = len(a) == len(b) and sum(x != y for x, y in zip(a, b))
+        one_fault = len(V) == 1 and diffs == 1 if t.env == "grid4" else m == 1 and diffs
+        # pairs are batched unpadded, so they all keep the first pair's length
+        if not one_fault or (clean and len(a) + len(replies[0]) != len(clean[0][0])):
             continue
         cs = inst["constraints"]
-        t, f = cs[V[0]].scope(), cs[shown["counterfactual"][0]].scope()
+        tr = frozenset().union(*(cs[k].scope() for k in V))
+        f = frozenset().union(*(cs[k].scope() for k in shown["counterfactual"]))
         clean.append([a + r for r in replies])
         corrupt.append([b + r for r in replies])
-        only_true.append([[(r, c) in t - f for c in range(4)] for r in ROWS])
-        only_false.append([[(r, c) in f - t for c in range(4)] for r in ROWS])
-    a, b = np.array(clean[0][0]), np.array(corrupt[0][0])
-    first = int(np.flatnonzero(a != b)[0])
-    P = len(a) - first  # line token .. end of reply prefix
+        only_true.append([[(r, c) in tr - f for c in cols] for r in rows])
+        only_false.append([[(r, c) in f - tr for c in cols] for r in rows])
+    a, b = np.array(clean)[:, 0], np.array(corrupt)[:, 0]
+    first = int(np.flatnonzero((a != b).any(0))[0])
+    a = a[0]
+    P = len(a) - first  # first line token that differs in any pair .. end of reply prefix
     return {
         "clean": clean,
         "corrupt": corrupt,
@@ -80,20 +85,23 @@ def pairs(set_name: str, n: int, fmt: ChatFormat) -> dict:
 
 
 class Patcher:
-    def __init__(self, model, digit_ids: list[int]):
+    def __init__(self, model, t: Task, tok):
         self.model = model
-        self.digits = torch.tensor(digit_ids, device=model.device)
+        self.pre = t.order[: t.order.index("c")]  # the slots fixed by the reply prefixes
+        self.sizes = [len(t.choices(x)) for x in self.pre]
+        self.toks = [t.tokens(tok, x, model.device) for x in self.pre + "c"]
         self.layers = model.model.layers
         self.hooks = []
 
     def joint(self, ids: torch.Tensor) -> torch.Tensor:
-        """ids (B, 4, S), the four row replies per prompt -> P(r, c) (B, 4, 4)."""
+        """ids (B, R, S), the R reply prefixes per prompt -> P(r, c) (B, rows, cols)."""
         B = ids.shape[0]
-        logits = self.model(input_ids=ids.flatten(0, 1), logits_to_keep=3).logits.float()
-        logits = logits[:, :, self.digits].view(B, 4, 3, 4)
-        p_row = logits[:, 0, 0].softmax(-1)  # predicting r, after "EDIT "
-        p_col = logits[:, :, 2].softmax(-1)  # predicting c, after "EDIT r "
-        return p_row[:, :, None] * p_col
+        keep = 2 * len(self.pre) + 1
+        logits = self.model(input_ids=ids.flatten(0, 1), logits_to_keep=keep).logits.float()
+        p = joint(logits.view(B, *self.sizes, keep, -1), self.toks)
+        if self.pre == "r":
+            return p
+        return p.sum(tuple(1 + j for j, x in enumerate(self.pre) if x != "r"))
 
     def cache(self, ids: torch.Tensor, P: int) -> tuple[torch.Tensor, torch.Tensor]:
         """Clean residuals (layers + 1, B*4, P, d) and head inputs to o_proj (layers, B*4, P, H*hd)."""
@@ -129,9 +137,10 @@ def metric(joint: torch.Tensor, only_true: torch.Tensor, only_false: torch.Tenso
 @torch.no_grad()
 def analyze(model, tok, set_name: str, n: int, batch: int, patch: bool) -> dict:
     fmt = ChatFormat(tok, enable_thinking=False)
-    p = pairs(set_name, n, fmt)
+    t = task(set_name)
+    p = pairs(t, n, fmt)
     P, dev = p["P"], model.device
-    pt = Patcher(model, [tok.convert_tokens_to_ids(str(d)) for d in range(4)])
+    pt = Patcher(model, t, tok)
     L, H = len(pt.layers), model.config.num_attention_heads
     hd = model.config.head_dim
     out = {k: [] for k in ("tv", "clean", "corrupt")}

@@ -18,15 +18,15 @@ import numpy as np
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from fbrl.grid import EVAL_SEED_START, OBS, ChatFormat, load_env
-from gridenvs.grid4.constraints import violations
+from fbrl.grid import EVAL_SEED_START, OBS, ChatFormat
+from fbrl.slots import task
 
 MODES = ("none", "true", "counterfactual")
 
 
 def prompts(set_name: str, n: int, mode: str, fmt: ChatFormat) -> dict:
     """n held-out instances, half m=1 and half m=2, with H = m as in eval."""
-    env_cls, make_instance = load_env("grid4")
+    t = task(set_name)
     # fmt.first re-renders the chat template every call (~0.1 s); render it once and fill in
     template = fmt.tok.apply_chat_template(
         [{"role": "user", "content": OBS}], tokenize=False, add_generation_prompt=True, **fmt.kwargs
@@ -34,11 +34,11 @@ def prompts(set_name: str, n: int, mode: str, fmt: ChatFormat) -> dict:
     ids, V, shown, ms = [], [], [], []
     for i in range(n):
         m = 1 + i % 2
-        inst = make_instance(set_name, m, EVAL_SEED_START + i)
-        env = env_cls(mode, H=m, seed=i)
+        inst = t.make_instance(set_name, m, EVAL_SEED_START + i)
+        env = t.env_cls(mode, H=m, seed=i)
         ids.append(fmt.tok.encode(template.replace(OBS, env.reset(inst)), add_special_tokens=False))
         K = len(inst["constraints"])
-        V.append(np.isin(np.arange(K), violations(env.g, env.cs)))
+        V.append(np.isin(np.arange(K), t.violations(env.g, env.cs)))
         shown.append(np.isin(np.arange(K), list(env.shown or [])))
         ms.append(m)
     return {"ids": ids, "V": np.array(V), "shown": np.array(shown), "m": np.array(ms)}

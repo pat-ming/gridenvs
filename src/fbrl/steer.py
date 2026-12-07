@@ -1,7 +1,8 @@
 """Does the model use the broken column it computes? Interventions on the column subspace.
 
 At each chosen layer, the column subspace is spanned by the class means mu_k - mu (k = the violated
-column) of the residuals `fbrl.acts` cached on line-free m = 1 states, rank 3 for 4 columns. From the
+column constraint) of the residuals `fbrl.acts` cached on line-free m = 1 states, rank 3 for 4
+columns. From the
 last prompt token on, on fresh line-free m = 1 states:
     ablate   set the subspace coordinates to the overall mean's (removes which column is broken)
     swap     set them to mu_{k+1}'s, the mean of states whose broken column is the next one
@@ -23,14 +24,21 @@ from pathlib import Path
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from fbrl.ablate import states
-from fbrl.grid import ChatFormat
+from fbrl.ablate import first_edit, states
+from fbrl.grid import EVAL_SEED_START, ChatFormat
+from fbrl.slots import Task, task
 
-REPLY = 6  # "EDIT", " ", r, " ", c, " "
+
+def column_constraints(t: Task) -> list[int]:
+    """Constraint index of each column's constraint, in column order."""
+    cs = t.make_instance(t.set_name, 1, EVAL_SEED_START)["constraints"]
+    by_col = {t.column(cs, [k]): k for k in range(len(cs))}
+    return [by_col[c] for c in range(t.side)]
 
 
-def subspaces(acts: Path, layers: range, device) -> dict:
-    """Per layer: overall mean, per-column means (4, d) and an orthonormal basis Q (d, 3)."""
+def subspaces(acts: Path, ks: list[int], layers: range, device) -> dict:
+    """Per layer: overall mean, per-column means (columns, d) and an orthonormal basis Q
+    (d, columns - 1). ks are the column constraints' indices into the cached V."""
     d = torch.load(acts)
     one = d["m"] == 1
     out = {}
@@ -40,17 +48,18 @@ def subspaces(acts: Path, layers: range, device) -> dict:
         )  # hidden_states[l + 1] is layer l's output
         V = d["V"][one].to(device)
         mu = X.mean(0)
-        mus = torch.stack([X[V[:, k]].mean(0) for k in range(V.shape[1])])
-        Q = torch.linalg.svd(mus - mu, full_matrices=False).Vh[: V.shape[1] - 1].T
+        mus = torch.stack([X[V[:, k]].mean(0) for k in ks])
+        Q = torch.linalg.svd(mus - mu, full_matrices=False).Vh[: len(ks) - 1].T
         out[l] = {"mu": mu, "mus": mus, "Q": Q}
     return out
 
 
 class Intervene:
-    """Forward hooks that set the residual's coordinates in Q to a target, from position `start` on."""
+    """Forward hooks that set the residual's coordinates in Q to a target, from the last prompt
+    token on (the reply prefix is `reply` tokens)."""
 
-    def __init__(self, model):
-        self.layers, self.hooks = model.model.layers, []
+    def __init__(self, model, reply: int):
+        self.layers, self.hooks, self.reply = model.model.layers, [], reply
 
     def on(self, spaces: dict, target) -> None:
         """target(l) -> (B, d) per-row point whose Q-coordinates to impose, or (d,)."""
@@ -58,12 +67,12 @@ class Intervene:
 
             def put(_, args, out, l=l, Q=s["Q"]):
                 h = out[0] if isinstance(out, tuple) else out
-                x = h[:, -REPLY - 1 :].float()
+                x = h[:, -self.reply - 1 :].float()
                 t = target(l)
                 t = t[:, None] if t.dim() == 2 else t
                 x = x + ((t - x) @ Q) @ Q.T
                 h = h.clone()
-                h[:, -REPLY - 1 :] = x.to(h.dtype)
+                h[:, -self.reply - 1 :] = x.to(h.dtype)
                 return (h, *out[1:]) if isinstance(out, tuple) else h
 
             self.hooks.append(self.layers[l].register_forward_hook(put))
@@ -78,21 +87,23 @@ class Intervene:
 def behavior(
     model,
     s: dict,
-    col: torch.Tensor,
-    digits,
+    t: Task,
+    toks,
     batch: int,
     iv=None,
     spaces=None,
     kind=None,
 ):
     out = {"success": [], "on_V": [], "on_next": []}
-    nxt = (col + 1) % 4
+    col = s["col"]
+    nxt = (col + 1) % t.side
+    R = s["ids"].shape[1]
     for b in range(0, len(s["ids"]), batch):
         ids = s["ids"][b : b + batch].to(model.device)
         mask = s["mask"][b : b + batch].to(model.device)
         B = ids.shape[0]
         if kind:
-            k = nxt[b : b + batch].repeat_interleave(16).to(model.device)
+            k = nxt[b : b + batch].repeat_interleave(R).to(model.device)
             target = {
                 "ablate": lambda l: spaces[l]["mu"],
                 "random": lambda l: spaces[l]["mu"],
@@ -107,13 +118,8 @@ def behavior(
             ).logits.float()
         finally:
             iv and iv.off()
-        logits = logits.view(B, 4, 4, 5, -1)
-        p_r = logits[:, 0, 0, 0, digits[:4]].softmax(-1)
-        p_c = logits[:, :, 0, 2, digits[:4]].softmax(-1)
-        p_v = logits[:, :, :, 4, digits].softmax(-1)
-        joint = p_r[:, :, None, None] * p_c[:, :, :, None] * p_v
-        cell = joint.sum(-1)  # (B, r, c)
-        colp = cell.sum(1)  # (B, c)
+        joint = first_edit(logits, t, toks)  # (B, r, c, v)
+        colp = joint.sum(-1).sum(1)  # (B, c)
         i = torch.arange(B, device=colp.device)
         out["success"].append(
             (joint * s["solves"][b : b + batch].to(joint.device)).sum((1, 2, 3))
@@ -147,13 +153,14 @@ def main():
             .cuda()
             .eval()
         )
-        digits = torch.tensor(
-            [tok.convert_tokens_to_ids(str(d)) for d in range(10)], device="cuda"
-        )
+        t = task(args.set)
+        toks = [t.tokens(tok, x, "cuda") for x in t.order]
         s = states(args.set, "none", args.n, fmt)
-        col = s["on_V"][:, 0].float().argmax(-1)  # row 0 of the broken column's mask
         spaces = subspaces(
-            args.acts / name / f"{args.set}_none.pt", range(lo, hi + 1), "cuda"
+            args.acts / name / f"{args.set}_none.pt",
+            column_constraints(t),
+            range(lo, hi + 1),
+            "cuda",
         )
         g = torch.Generator(device="cuda").manual_seed(0)
         rand = {
@@ -165,13 +172,13 @@ def main():
             }
             for l, sp in spaces.items()
         }
-        iv = Intervene(model)
+        iv = Intervene(model, len(t.prefixes(tok, t.order[:2])[0]))
         res[name] = {
             "model": path,
-            "intact": behavior(model, s, col, digits, args.batch),
+            "intact": behavior(model, s, t, toks, args.batch),
         }
         for kind, sp in (("ablate", spaces), ("swap", spaces), ("random", rand)):
-            res[name][kind] = behavior(model, s, col, digits, args.batch, iv, sp, kind)
+            res[name][kind] = behavior(model, s, t, toks, args.batch, iv, sp, kind)
         print(
             name,
             json.dumps({k: v for k, v in res[name].items() if k != "model"}),

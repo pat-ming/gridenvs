@@ -19,6 +19,7 @@ from fbrl.ablate import states
 from fbrl.decision import collect
 from fbrl.grid import ChatFormat
 from fbrl.probe import L2_GRID, fit, scores
+from fbrl.slots import task
 
 
 def main():
@@ -34,20 +35,19 @@ def main():
 
     tok = AutoTokenizer.from_pretrained(args.base)
     fmt = ChatFormat(tok, enable_thinking=False)
-    digits = torch.tensor(
-        [tok.convert_tokens_to_ids(str(d)) for d in range(10)], device="cuda"
-    )
+    t = task(args.set)
+    cols = t.tokens(tok, "c", "cuda")
     s = states(args.set, "none", args.n_fit + args.n_eval, fmt)
-    label = s["on_V"][:, 0].float().argmax(-1)[:, None].expand(-1, 4)
-    Y = torch.nn.functional.one_hot(label, 4).bool().flatten(0, 1).cuda()
+    label = s["col"][:, None].expand(-1, t.side)
+    Y = torch.nn.functional.one_hot(label, t.side).bool().flatten(0, 1).cuda()
     X = {}
     for name, path in (("base", args.base), ("donor", args.donor)):
         model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16)
-        X[name] = collect(model.cuda().eval(), s, digits, args.batch)[0]
+        X[name] = collect(model.cuda().eval(), s, t, cols, args.batch)[0]
         del model
         torch.cuda.empty_cache()
 
-    n = args.n_fit * 4
+    n = args.n_fit * t.side
     a = int(0.75 * n)
     rows = []
     for layer in range(X["base"].shape[2]):

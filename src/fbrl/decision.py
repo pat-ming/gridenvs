@@ -1,4 +1,5 @@
-"""Probes at the position where the column is chosen, the " " after "EDIT r ".
+"""Probes at the position where the column is chosen, the " " after "EDIT r " (grid4) or after
+"WRITE v* r " (sudoku, v* the value that fixes the board; see fbrl.ablate.states).
 
 fbrl.probe reads the last prompt token, but decodable there need not mean used: removing that
 subspace barely moves θ_A (fbrl.steer). Here, on m = 1 states (line-free unless --mode says
@@ -22,35 +23,40 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from fbrl.ablate import states
 from fbrl.grid import ChatFormat
 from fbrl.probe import L2_GRID, fit, scores
+from fbrl.slots import Task, task
 
-AT = -3  # reply "EDIT", " ", r, " ", c, " ": the logits for c come from the " " after r
+
+def row_prefixes(s: dict, key: str, b: int, batch: int) -> torch.Tensor:
+    """s[key] for states b..b+batch, keeping one reply prefix per row: (B, rows, S)."""
+    rows = s["col_rows"][b : b + batch, :, None]
+    return s[key][b : b + batch].take_along_dim(rows, 1)
 
 
 @torch.no_grad()
-def collect(model, s: dict, digits, batch: int):
-    """Residuals (N, 4 rows, layers + 1, d) at AT, and the model's column probabilities (N, 4, 4)."""
+def collect(model, s: dict, t: Task, cols: torch.Tensor, batch: int):
+    """Residuals (N, rows, layers + 1, d) where the column is chosen, and the model's column
+    probabilities there (N, rows, cols)."""
+    at = t.at("c")
     resid, p_c = [], []
     for b in range(0, len(s["ids"]), batch):
-        # the 16 replies are r-major, so every 4th is "EDIT r 0 " for r = 0..3
-        ids = s["ids"][b : b + batch, ::4].to(model.device)
-        mask = s["mask"][b : b + batch, ::4].to(model.device)
-        B = ids.shape[0]
+        ids = row_prefixes(s, "ids", b, batch).to(model.device)
+        mask = row_prefixes(s, "mask", b, batch).to(model.device)
+        B, R = ids.shape[:2]
         out = model(
             input_ids=ids.flatten(0, 1),
             attention_mask=mask.flatten(0, 1),
             output_hidden_states=True,
         )
-        hs = torch.stack([h[:, AT] for h in out.hidden_states], 1)
-        resid.append(hs.view(B, 4, *hs.shape[1:]).half().cpu())
-        p_c.append(
-            out.logits[:, AT, digits[:4]].float().softmax(-1).view(B, 4, 4).cpu()
-        )
+        hs = torch.stack([h[:, at] for h in out.hidden_states], 1)
+        resid.append(hs.view(B, R, *hs.shape[1:]).half().cpu())
+        p_c.append(out.logits[:, at, cols].float().softmax(-1).view(B, R, -1).cpu())
     return torch.cat(resid), torch.cat(p_c)
 
 
 def probe(X: torch.Tensor, label: torch.Tensor, n_fit: int) -> list[dict]:
-    """X (N, 4, L, d), label (N, 4) column ids. Split by state; L2 picked on the last 25% of fit."""
-    Y = torch.nn.functional.one_hot(label, 4).bool()
+    """X (N, rows, L, d), label (N, rows) column ids. Split by state; L2 picked on the last 25%
+    of fit."""
+    Y = torch.nn.functional.one_hot(label, X.shape[1]).bool()
     a = int(0.75 * n_fit)
     rows = []
     for layer in range(X.shape[2]):
@@ -91,23 +97,22 @@ def main():
         fmt = ChatFormat(tok, enable_thinking=False)
         model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16)
         model = model.cuda().eval()
-        digits = torch.tensor(
-            [tok.convert_tokens_to_ids(str(d)) for d in range(10)], device="cuda"
-        )
+        t = task(args.set)
+        cols = t.tokens(tok, "c", "cuda")
         # the eval states come first so they match fbrl.steer / fbrl.ablate's instances
         s = states(args.set, args.mode, args.n_eval + args.n_fit, fmt)
         order = torch.cat(
             [torch.arange(args.n_eval, len(s["ids"])), torch.arange(args.n_eval)]
         )
         s = {k: v[order] for k, v in s.items()}
-        X, p_c = collect(model, s, digits, args.batch)
-        broken = s["on_V"][:, 0].float().argmax(-1)[:, None].expand(-1, 4)
+        X, p_c = collect(model, s, t, cols, args.batch)
+        assert (s["col"] >= 0).all(), f"{args.set} states without a broken column"
+        broken = s["col"][:, None].expand(-1, t.side)
         chosen = p_c.argmax(-1)
         labels = {"broken": broken, "chosen": chosen}
-        if s["on_shown"].any():
-            labels["shown"] = (
-                s["on_shown"][:, 0].float().argmax(-1)[:, None].expand(-1, 4)
-            )
+        # a false line on sudoku need not name a column; probe it only when every one does
+        if s["on_shown"].any() and (s["shown_col"] >= 0).all():
+            labels["shown"] = s["shown_col"][:, None].expand(-1, t.side)
         ev = slice(args.n_fit, None)
         res[name] = {
             "model": path,
