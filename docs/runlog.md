@@ -16,9 +16,9 @@ report negatives, ablations, scale environment difficulty and model size.
 - `sftsud4` 434877: Qwen 1.7B SFT warm start on 4x4 Sudoku (c3d7bed). Gate: stopped and parse
   near 1, mixed >= 20%. If it fails the gate, cancel 434878 before it starts.
 - `grpo17sud4` 434878 (after 434877, array 0-4, two per GPU, 1 at once): Sudoku 4x4 none / true /
-  noise x 3 seeds. Raise the throttle as other jobs free GPUs. Caveat: Patrick's false hint swaps
-  one of the three constraints a wrong cell breaks, so the other two still point at the cell;
-  follow_false on Sudoku is weak until that's changed (Patrick's call).
+  noise x 3 seeds. Raise the throttle as other jobs free GPUs. Eval uses the redesigned false
+  hint (fbf74ea): the true hint of a phantom board whose wrong cells avoid V's constraints, so
+  follow_false = first edit on a phantom cell.
 - Together 5 GPUs.
 
 **Milestones**
