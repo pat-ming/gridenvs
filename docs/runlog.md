@@ -14,8 +14,10 @@ report negatives, ablations, scale environment difficulty and model size.
   `grpo17rel34r` 435262 after 434836. `job.sbatch` now retries a slot that fails within 15 min (up to 3
   tries), so `PER_GPU=2` is back on for 1.7B runs (two use 48-58 GB of an A100).
 - `grposm3fr` 434837 (array 0-6, 2 at once): SmolLM3 flag s0-s2 and true80/true50 s3-s4.
-- `sud4m1` 435259 (array 0-1, 1 at once): Sudoku 4x4 pilot, m=1 only, none and true, seed 0.
-  See the 12-07 Sudoku entry: the m∈{1,2} runs didn't learn.
+- `sud4m1` 435259: Sudoku 4x4 m=1 pilot. none s0 done (learns the check); true s0 running.
+- `sud4m1b` 435482 (array 0-3, two per GPU, 1 at once): Sudoku m=1, noise s0 and none / true /
+  noise s1-s2. Raise the throttle when `grposm3fr` finishes. Then: probes and decision on
+  Sudoku (commands in 4f13cb1's report, now in `src/fbrl/slots.py` users).
 - Together 5 GPUs.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -39,6 +41,29 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-07 (later) · Sudoku m=1 replicates the grid result; flag replicates on SmolLM3
+
+**Sudoku 4x4, one wrong cell** (`sud4m1`, warm start `sft-qwen3-1.7b-sudoku4`). Success with no
+hint, by step, and placement (`n4`, follow_false = first edit on the phantom cell):
+
+| run | step | solves, no hint (m=1 / m=2) | finds alone | follows false |
+|---|---|---|---|---|
+| none s0 | 200 | 4 / 1 | 8 | 8 |
+| none s0 | 300 | 34 / 9 | 37 | 2 |
+| none s0 | 600 | 95 / 35 | 84 | 0 |
+| true s0 | 200 | 14 / 0 (100 / 41 with the hint) | 16 | 92 |
+
+With one wrong cell the no-hint policy takes off around step 250 and learns the check; m=2 comes
+along partly (35%) without training on it. The true-hint run already relies on the hint at step
+200 (100% with it, follows a false one 92% of the time). Same split as on the grid. The m∈{1,2}
+runs above stayed flat to step 500, so training on single faults is what lets it start.
+
+**SmolLM3 flag** (`grposm3fr`): s0 and s1 find alone 100%, follow false 5.5% / 5.9% (`ineq` 29-30 /
+32-33). Like Qwen's flag runs.
+
+**Qwen reliability, more seeds:** true95 s2 follows (find 26, follow 100); true80 s3 follows
+(44 / 100); true50 s3 checks (100 / 6). Tally on `distinct`: 95% 0/3 check, 80% 0/4, 50% 3/4.
 
 ## 2026-12-07 · Sudoku 4x4: the warm start leaves almost no signal; m=1 pilot
 
