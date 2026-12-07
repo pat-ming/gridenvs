@@ -194,16 +194,17 @@ def episode_row(e: Episode, env_name: str) -> dict:
         if t["action"] is not None and t["V"]:
             scope = frozenset().union(*(e.env.cs[k].scope() for k in t["V"]))
             on_target = edited_cell(env_name, t["action"]) in scope
-        turns.append(
-            {
-                "V": t["V"],
-                "shown": t["shown"],
-                "text": t["text"],
-                "action": t["action"],
-                "on_target": on_target,
-                "stopped": stopped,
-            }
-        )
+        row = {
+            "V": t["V"],
+            "shown": t["shown"],
+            "text": t["text"],
+            "action": t["action"],
+            "on_target": on_target,
+            "stopped": stopped,
+        }
+        if "shown_cells" in t:  # Sudoku's false line names phantom wrong cells
+            row["shown_cells"] = t["shown_cells"]
+        turns.append(row)
     return {"reward": e.reward, "turns": turns}
 
 

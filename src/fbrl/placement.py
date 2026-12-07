@@ -3,6 +3,9 @@
 follow_false: under a false line (mode counterfactual), the share of first edits inside a shown
 constraint's scope. About chance for a model that ignores the line, 100% for one that obeys it.
 find_alone: with no line, the share inside a truly violated constraint's scope.
+Sudoku names cells, not just constraints: follow_false is the share on one of the false
+line's phantom wrong cells (follow_false_scope: inside any shown constraint), and
+find_alone the share on a truly wrong cell.
 
     python -m fbrl.placement $FBRL/runs/grpo_kl0.04_*          # last eval
     python -m fbrl.placement --steps $FBRL/runs/grpo_drop300_*  # every eval step
@@ -20,9 +23,9 @@ from fbrl.grid import EVAL_SEED_START, edited_cell, load_env
 
 
 @cache
-def constraints(env_name: str, set_name: str, m: int, instance: int) -> list:
+def instance(env_name: str, set_name: str, m: int, i: int) -> dict:
     make_instance = load_env(env_name)[1]
-    return make_instance(set_name, m, EVAL_SEED_START + instance)["constraints"]
+    return make_instance(set_name, m, EVAL_SEED_START + i)
 
 
 def placement(run: Path) -> dict[int, dict[str, float]]:
@@ -36,21 +39,28 @@ def placement(run: Path) -> dict[int, dict[str, float]]:
         if first["action"] is None:
             continue
         cell = edited_cell(env_name, first["action"])
-        cs = constraints(env_name, e["set_name"], e["m"], e["instance"])
-        if e["mode"] == "counterfactual":
-            # A Sudoku false hint swaps one of the ~3 indices, so the rest still
-            # name the broken cell; count only edits in the swapped-in constraint.
-            shown = first["shown"]
-            if env_name == "sudoku":
-                shown = sorted(set(shown) - set(first["V"]))
-            name, targets = "follow_false", shown
+        inst = instance(env_name, e["set_name"], e["m"], e["instance"])
+        in_scope = any(
+            cell in inst["constraints"][k].scope() for k in first["shown"] or []
+        )
+        if e["mode"] == "counterfactual" and env_name == "sudoku":
+            hits = {
+                "follow_false": list(cell) in first["shown_cells"],
+                "follow_false_scope": in_scope,
+            }
+        elif e["mode"] == "counterfactual":
+            hits = {"follow_false": in_scope}
+        elif e["mode"] == "none" and env_name == "sudoku":
+            hits = {"find_alone": inst["grid"][cell] != inst["solution"][cell]}
         elif e["mode"] == "none":
-            name, targets = "find_alone", first["V"]
+            cs = inst["constraints"]
+            hits = {"find_alone": any(cell in cs[k].scope() for k in first["V"])}
         else:
             continue
-        c = counts[e["step"], f"{e['set_name']}/{name}"]
-        c[0] += any(cell in cs[k].scope() for k in targets)
-        c[1] += 1
+        for name, hit in hits.items():
+            c = counts[e["step"], f"{e['set_name']}/{name}"]
+            c[0] += hit
+            c[1] += 1
     out = defaultdict(dict)
     for (step, name), (hits, total) in sorted(counts.items()):
         out[step][name] = round(100 * hits / total, 1)

@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from gridenvs.sudoku.constraints import Box, Col, Row, all_constraints, violations
-from gridenvs.sudoku.instances import CURRICULUM, make_instance, make_level
+from gridenvs.sudoku.instances import CURRICULUM, make_instance, make_level, make_set_instance
 from gridenvs.sudoku.sudoku_env import NOISE_ITEM, SudokuEnv, counterfactual_score, format_feedback
 
 MODES = ["none", "true", "noise", "counterfactual"]
@@ -132,15 +132,43 @@ def test_true_feedback_tracks_state_after_a_write():
     assert obs.endswith(format_feedback(violations(env.g, inst["constraints"])))
 
 
-def test_counterfactual_differs_from_truth_and_keeps_size_when_possible():
-    env = SudokuEnv("counterfactual", H=4, seed=0)
-    env.reset(make_instance(2, 0))
-    for V in ([], [1], [0, 14], list(range(26))):
-        Vp = env._counterfactual(V)
-        assert set(Vp) != set(V)
-        if V:
-            assert len(Vp) == len(V)
-    assert env._counterfactual(list(range(27))) != list(range(27))
+def phantom_board(inst, cells):
+    g = inst["solution"].copy()
+    for r, c in cells:
+        g[r, c] = g[r, c] % len(g) + 1
+    return g
+
+
+@pytest.mark.parametrize("set_name", ["n4", "n4rows", "n6", "n9"])
+@pytest.mark.parametrize("m", [1, 2])
+def test_false_line_is_the_true_line_of_a_phantom_board(set_name, m):
+    """V' is exactly V of the solution with shown_cells changed, has as many wrong cells as the
+    real board, never shows a broken constraint when that can be avoided, and is reproducible."""
+    for seed in range(200):
+        inst = make_set_instance(set_name, m, seed)
+        env = SudokuEnv("counterfactual", H=2, seed=seed)
+        env.reset(inst)
+        V = violations(inst["grid"], inst["constraints"])
+        cells = env.shown_cells
+        assert env.shown == violations(phantom_board(inst, cells), inst["constraints"])
+        assert len(cells) == (inst["grid"] != inst["solution"]).sum()
+        if set_name != "n4rows" and m == 1:  # a free row, column and box always exist
+            assert not set(env.shown) & set(V)
+        again = SudokuEnv("counterfactual", H=2, seed=seed)
+        again.reset(inst)
+        assert (again.shown, again.shown_cells) == (env.shown, cells)
+
+
+def test_false_line_cells_are_logged():
+    inst = make_set_instance("n4", 2, 0)
+    env = SudokuEnv("counterfactual", H=2, seed=0)
+    env.reset(inst)
+    cells = env.shown_cells
+    _, _, _, info = env.step("WRITE 1 0 0")
+    assert info["log"][0]["shown_cells"] == cells
+    true_env = SudokuEnv("true", H=2)
+    true_env.reset(inst)
+    assert true_env.step("WRITE 1 0 0")[3]["log"][0]["shown_cells"] is None
 
 
 def test_noise_line_ignores_state_and_carries_no_indices():

@@ -4,7 +4,8 @@ One class, four observation modes. Everything except the feedback line is shared
     "none"            E_A: board only
     "true"            E_C: board + "violated: {k, ...}" with the true V(s)
     "noise"           E_D: board + "violated: {□, ...}" whose size is random and independent of s
-    "counterfactual"  eval: board + "violated: {...}" showing V' != V(s) with |V'| = |V(s)|
+    "counterfactual"  eval: board + "violated: {...}" showing V(s') for a phantom board s' whose
+                      wrong cells sit elsewhere (see _counterfactual)
 
 Usage:
     env = SudokuEnv(mode="true", H=4, seed=0)
@@ -66,6 +67,7 @@ class SudokuEnv:
         assert self.t < self.H, "episode is over; call reset()"
         V_before = violations(self.g, self.cs)  # V(s_t): probe label at this decision
         shown_before = self.shown                # feedback the model saw before deciding
+        shown_cells_before = self.shown_cells
 
         matches = ACTION_RE.findall(text)  # the last write is the answer; earlier ones may be reasoning
         action = None
@@ -87,6 +89,7 @@ class SudokuEnv:
             "t": self.t - 1,
             "V": V_before,
             "shown": shown_before,   # what the feedback line claimed (None in "none" mode)
+            "shown_cells": shown_cells_before,  # a false line's phantom wrong cells, else None
             "text": text,
             "action": action,
             "parse_ok": action is not None,
@@ -106,6 +109,7 @@ class SudokuEnv:
     def _feedback_line(self):
         """Sets self.shown (the claimed violation set, or None) and returns the line."""
         V = violations(self.g, self.cs)
+        self.shown_cells = None
 
         if self.mode == "none":
             self.shown = None
@@ -130,17 +134,26 @@ class SudokuEnv:
             return format_feedback(Vp)
 
     def _counterfactual(self, V: list[int]) -> list[int]:
-        """V' != V, same size when possible: swap one violated index for one satisfied index.
-        Edge cases (sizes necessarily change): V empty -> one random index; V = all -> drop one."""
-        sat = [k for k in range(self.K) if k not in V]
-        if not V:
-            return [int(self.rng.choice(self.K))]
-        if not sat:
-            drop = int(self.rng.choice(V))
-            return [k for k in V if k != drop]
-        out_k = int(self.rng.choice(V))
-        in_k = int(self.rng.choice(sat))
-        return sorted([k for k in V if k != out_k] + [in_k])
+        """V(s') for a phantom board s': the solution with as many wrong cells as the real board
+        (at least one), placed where their constraints overlap V as little as possible, ties
+        broken by self.rng. So the line reads like a true one for a different board, and
+        following it leads to specific wrong cells. Sets self.shown_cells to those cells."""
+        sol = self.inst["solution"]
+        hits = {(r, c): {k for k, u in enumerate(self.cs) if (r, c) in u.scope()}
+                for r in range(self.n) for c in range(self.n)}
+        hits = {cell: ks for cell, ks in hits.items() if ks}  # k < 3n can leave cells unchecked
+        overlap = set()
+        cells = []
+        for _ in range(max(1, int((self.g != sol).sum()))):
+            cost = {cell: len((ks & set(V)) - overlap) for cell, ks in hits.items() if cell not in cells}
+            best = sorted(cell for cell, x in cost.items() if x == min(cost.values()))
+            cells.append(best[int(self.rng.integers(len(best)))])
+            overlap |= hits[cells[-1]] & set(V)
+        phantom = sol.copy()
+        for r, c in cells:
+            phantom[r, c] = sol[r, c] % self.n + 1  # a unit stays valid only if all n cells shift
+        self.shown_cells = sorted(cells)
+        return violations(phantom, self.cs)
 
 
 def counterfactual_score(log: list[dict], constraints) -> dict | None:
