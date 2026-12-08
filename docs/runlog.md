@@ -9,13 +9,12 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `sud4s3c` 436107 (array 0-2, two per GPU): Sudoku m=1 none / true / noise s3, and 200-step
-  no-hint continuations of true s0-s2 (`grpo17sud4_cont_none_true_s*`, W&B group `sudoku4_cont`,
-  no model upload). s0 done (flat, see 12-08). Sweep `sweeps/grpo17_sudoku4_s3cont.txt`.
-- `actsud4` 436108, then `patchsud4` 436109: activations on Sudoku θ_0 and none / true / noise s0
-  (`$FBRL/interpsud4`, for probes and steering), then patching on true s0.
-- `sud4s4` 436199 (array 0-1, two per GPU, 1 at once): Sudoku m=1 none / true / noise s4, for five
-  seeds per arm like the grid.
+- `sud4s4` 436199_1: Sudoku m=1 noise s4. Task 0 (none s4, true s4): none s4 finished, true s4
+  failed three starts on EADDRINUSE (MASTER_PORT 45677 is in the ephemeral range, fixed in 9a6ecdb).
+- `sud4c600` 436443 (array 0-1, two per GPU): true s4 rerun, and 600-step no-hint continuations of
+  Sudoku true s0-s2 (`grpo17sud4_cont600_none_true_s*`), since 200 steps left all three flat.
+- `patchsud4` 436109: patching on Sudoku true s0. `steersud4` 436444: steering along the probe
+  direction, layers 16-27. `probesud4` 436445 (CPU partition): probe on `$FBRL/interpsud4`.
 - Together 5 GPUs.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -39,6 +38,24 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-08 (later) · Sudoku seeds 3-4; none of the three continuations recovers in 200 steps
+
+Step 600, m=1 (find alone / follows the phantom hint; solves with no hint):
+
+| arm | s0 | s1 | s2 | s3 | s4 |
+|---|---|---|---|---|---|
+| none | 84 / 0; 95% | 78 / 1; 95% | 31 / 3; 34% | 88 / 0; 95% | 80 / 0; 91% |
+| true | 13 / 92; 12% | 11 / 91; 9% | 14 / 88; 13% | 9 / 85; 7% | rerunning |
+| noise | 85 / 0; 96% | 95 / 0; 100% | 64 / 0; 73% | 87 / 0; 98% | running |
+
+So none 4/5 check (s2 partial, never follows), noise 4/4, true 0/4. none s3 is again worse when
+shown a hint it never trained with (solves 68% with the true one, 63% with a false one).
+
+No-hint continuations of true s1 and s2 (200 steps) are flat on finding too (find 11 → 14, 15 →
+14). What moves is the hint: follow_false drops 90 → 79 (s1) and 90 → 73 (s2), and success with
+the true hint drops 100 → 81 / 86. So within 200 steps they start to forget the hint before they
+learn the check. Rerunning all three for 600 steps (`sud4c600`).
 
 ## 2026-12-08 · Sudoku: the true-hint model doesn't recover in 200 no-hint steps
 
