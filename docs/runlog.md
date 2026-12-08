@@ -9,13 +9,12 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `sud4ct15` 436672_2 and 436772 (array 0-1; the first 0-1 died on `grpo.temperature`, which needs
-  `+` since it isn't in the base config), two per GPU, `sweeps/grpo17_sudoku4_cont_t15.txt`: no-hint
-  continuations of Sudoku true s0-s3 for 600 steps at sampling temperature 1.5, to test whether the
-  collapse onto one cell is what blocks recovery; true s3 at 1.0 (fourth seed for the baseline); and
-  cont600 s0 continued 600 more steps (`cont1200`, KL ref = cont600 s0), since it had started moving.
-- `dthsud4` 436673: D(θ) and the clean/corrupt metric on all 16 Sudoku models (`--no-patch`).
-- `decsud4t4` 436674, then `decsud4t4cf` 436675: decision probes on true s4.
+- `sud4ct15` 436772 (array 0-1, two per GPU, `sweeps/grpo17_sudoku4_cont_t15.txt` lines 1-4): no-hint
+  continuations of Sudoku true s0-s3 for 600 steps at sampling temperature 1.5 (`+grpo.temperature`;
+  the first try died on the missing `+`). Tests whether the collapse onto one cell blocks recovery.
+- `sud4rel` 437026 (array 0-1, two per GPU): Sudoku m=1 true80 / true50, s0-s1. Does the
+  reliability result (Qwen grid: 80% 0/5 check, 50% 3/5) carry over?
+- `patchsud4s1` 437027: patching on Sudoku true s1, a second seed.
 - Together 5 GPUs.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -39,6 +38,31 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-08 (late) · Sudoku: continuations recover a little; D(θ) on every Sudoku model
+
+**No-hint continuations, temperature 1.0.** true s3 (600 steps) moves more than s0-s2: follow_false
+86 → 30 by step 200, find 9 → 20, solves 3 → 19% with no hint, training reward 5 → 19%. Its
+rollouts in steps 500-600 spread over three cells, all in column 0 ((2,0) 45%, (0,0) 32%, (3,0)
+21%). cont600 s0 continued another 600 steps (`cont1200`): find 22 → 28, follow 62 → 52, solves 22
+→ 25%, still 72% on (2,0). So after 600-1200 no-hint steps the true-hint models drop some of the
+hint-following but get nowhere near the no-hint runs (find 78-88, solve ~95% by step 600 from the
+warm start). Recovery on Sudoku is slower than learning from scratch, the opposite of the grid.
+
+**D(θ)** (`dthsud4`, `results/interp/dthetasud4/`; fraction of decisions that flip between the true
+and the phantom hint):
+
+| arm | s0 | s1 | s2 | s3 | s4 |
+|---|---|---|---|---|---|
+| true | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| noise | 0.001 | 0.000 | 0.013 | 0.001 | 0.018 |
+| none | 0.015 | 0.269 | 0.038 | 0.074 | 0.056 |
+
+θ_0 0.013. none s1 is the one that does worse when shown a hint (0.27).
+
+**Decision probes, true s4**: no hint P(wrong col) 0.23, probe 0.88 (L20); phantom hint P 0.00,
+P(phantom col) 1.00, probe 0.86 (L17). All five true-hint seeds now: probe 0.88-0.92 with no hint,
+0.81-0.86 under the phantom hint.
 
 ## 2026-12-08 (night) · Sudoku: the true-hint model collapses onto one cell and can't relearn
 
