@@ -12,10 +12,9 @@ report negatives, ablations, scale environment difficulty and model size.
 - `sud4ct15` 436772 (array 0-1, two per GPU, `sweeps/grpo17_sudoku4_cont_t15.txt` lines 1-4): no-hint
   continuations of Sudoku true s0-s3 for 600 steps at sampling temperature 1.5 (`+grpo.temperature`;
   the first try died on the missing `+`). Tests whether the collapse onto one cell blocks recovery.
-- `sud4rel` 437026 (array 0-1, two per GPU): Sudoku m=1 true80 / true50, s0-s1. Does the
-  reliability result (Qwen grid: 80% 0/5 check, 50% 3/5) carry over?
-- `patchsud4s1` 437027: patching on Sudoku true s1, a second seed.
-- Together 5 GPUs.
+- `sud4rel` 437026_0: Sudoku m=1 true80 / true50 s0. Task 1 (s1) cancelled when the cap went to 2.
+- `patchsud4s1` 437027: patching on Sudoku true s1, held (`scontrol release` to run).
+- GPU cap is 2 from 12-08 afternoon; most results are in and the rest is writing.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
 0.6B `beta` 0.1, and the `grpo17_ckcont` step-100..500 continuations. Local copies stay in
