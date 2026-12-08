@@ -15,10 +15,11 @@ report negatives, ablations, scale environment difficulty and model size.
   tries), so `PER_GPU=2` is back on for 1.7B runs (two use 48-58 GB of an A100).
 - `grposm3fr` 434837 (array 0-6, 2 at once): SmolLM3 flag s0-s2 and true80/true50 s3-s4.
 - `sud4m1` 435259: done (none s0 checks, true s0 relies).
+- `decsud4` 435827, then `decsud4cf` 435828: decision probes on Sudoku θ_0 and none / true / noise
+  s0, no hint and under the phantom false hint (`results/interp/decision/decisionsud4_*.json`).
 - `sud4m1b` 435482 (array 0-3, two per GPU, 2 at once): Sudoku m=1, noise s0 and none / true /
   noise s1-s2. The retry in `job.sbatch` fired on both slots of task 0 and both
-  then trained. Then: probes and decision on
-  Sudoku (commands in 4f13cb1's report, now in `src/fbrl/slots.py` users).
+  then trained. 
 - Together 5 GPUs.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -66,7 +67,13 @@ runs above stayed flat to step 500, so training on single faults is what lets it
 
 **Qwen reliability, more seeds:** true95 s2 follows (find 26, follow 100); true80 s3 follows
 (44 / 100); true50 s3 checks (100 / 6); true50 s4 follows (34 / 100). Tally on `distinct`: 95% 0/3
-check, 80% 0/4 (s4 rerun running), 50% 3/5.
+check, 80% 0/5 (s4 rerun: find 57, follow 96), 50% 3/5.
+
+**Later the same day:** SmolLM3 flag s2 (find 100, follow 4.7) makes flag 3/3 on SmolLM3; SmolLM3
+true80 s3 checks (99.6 / 9.0), so SmolLM3 at 80% is 3/4. Sudoku m=1 noise s0 checks (find 85,
+follow 0; solves 96% / 95% under a false hint) and none s1 checks (find 78, follow 1). none s1 does
+worse when shown a hint it never trained with (solves 59% with the true one, 67% with a false one,
+95% with none).
 
 ## 2026-12-07 · Sudoku 4x4: the warm start leaves almost no signal; m=1 pilot
 
