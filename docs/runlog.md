@@ -75,6 +75,10 @@ follow 0; solves 96% / 95% under a false hint) and none s1 checks (find 78, foll
 worse when shown a hint it never trained with (solves 59% with the true one, 67% with a false one,
 95% with none).
 
+Then: SmolLM3 true50 s3 checks (find 98, follow 7.9), so SmolLM3 at 50% is 2/4. Sudoku m=1 true s1
+relies (find 11, follow the phantom 91) and noise s1 checks (find 95, follow 0). Sudoku so far:
+none 2/2 check, noise 2/2 check, true 0/2.
+
 ## 2026-12-07 · Sudoku 4x4: the warm start leaves almost no signal; m=1 pilot
 
 SFT warm start `sftsud4` 434877 (oracle 0.25, demo success 25%) passes the format gate (stopped and
