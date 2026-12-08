@@ -9,17 +9,12 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `grpo17rel34` 434836: Qwen 1.7B true95 s2, true50 s3 (done), true50 s4 / true80 s3 running.
-  true80 s4 crashed (vLLM: no memory for cache blocks, second run on a shared GPU), rerun alone as
-  `grpo17rel34r` 435262 after 434836. `job.sbatch` now retries a slot that fails within 15 min (up to 3
-  tries), so `PER_GPU=2` is back on for 1.7B runs (two use 48-58 GB of an A100).
-- `grposm3fr` 434837 (array 0-6, 2 at once): SmolLM3 flag s0-s2 and true80/true50 s3-s4.
-- `sud4m1` 435259: done (none s0 checks, true s0 relies).
-- `decsud4` 435827, then `decsud4cf` 435828: decision probes on Sudoku θ_0 and none / true / noise
-  s0, no hint and under the phantom false hint (`results/interp/decision/decisionsud4_*.json`).
-- `sud4m1b` 435482 (array 0-3, two per GPU, 2 at once): Sudoku m=1, noise s0 and none / true /
-  noise s1-s2. The retry in `job.sbatch` fired on both slots of task 0 and both
-  then trained. 
+- `grposm3fr` 434837_6: SmolLM3 true50 s4, the last SmolLM3 reliability run.
+- `sud4s3c` 436107 (array 0-2, two per GPU): Sudoku m=1 none / true / noise s3, and 200-step
+  no-hint continuations of true s0-s2 (`grpo17sud4_cont_none_true_s*`, W&B group `sudoku4_cont`,
+  no model upload). Sweep `sweeps/grpo17_sudoku4_s3cont.txt`.
+- `actsud4` 436108, then `patchsud4` 436109: activations on Sudoku θ_0 and none / true / noise s0
+  (`$FBRL/interpsud4`, for probes and steering), then patching on true s0.
 - Together 5 GPUs.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -43,6 +38,34 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-07 (night) · Sudoku seed 2; the reliant Sudoku model still computes the check
+
+**Sudoku m=1, seed 2** (`sud4m1b` 435482, step 600): true s2 relies (find 14, follows the phantom
+88; solves 100% with the true hint, 13% without, 0% under the false one). noise s2 checks but
+learned late (find 21 at step 300, 41 at 400, 64 at 600; follow 0; solves 73% with no hint). none
+s2 is partial: find 31, follow 3, solves 34% with no hint, flat from step 500. So it doesn't rely on
+a hint (it never saw one), it just hasn't finished learning the check by 600 steps. Tally at seed 2:
+none 2/3 check (s2 partial), noise 3/3, true 0/3. Both s2 runs on the shared GPU failed their first
+vLLM start and trained on the retry.
+
+**SmolLM3 true80 s4** follows (find 28.5, follow 100; `ineq` 44 / 100), so SmolLM3 at 80% is 3/5.
+
+**Decision probes on Sudoku** (`decsud4`, `decsud4cf`; `results/interp/decision/decisionsud4_*.json`).
+The reply is `WRITE v r c`; the position is after the correct value and row, the label is the
+column of the wrong cell (4 classes). Probe = best layer, exact 4-way accuracy on held-out states.
+
+| model | P(wrong col), no hint | probe, no hint | P(wrong col), phantom hint | P(phantom col) | probe, phantom hint |
+|---|---|---|---|---|---|
+| θ_0 | 0.25 | 0.79 (L22) | 0.25 | 0.25 | 0.77 (L11) |
+| none s0 | 0.64 | 1.00 (L21) | 0.65 | 0.12 | 1.00 (L21) |
+| true s0 | 0.29 | 0.92 (L17) | 0.00 | 0.99 | 0.86 (L13) |
+| noise s0 | 0.85 | 0.97 (L17) | 0.89 | 0.04 | 0.96 (L20) |
+
+Same picture as the grid. Under the phantom hint the true-hint model puts 0.99 on the phantom
+column and 0.00 on the wrong one, while a linear probe at layer 13 still reads the wrong column on
+86% of states. The warm start already carries most of it (0.77-0.79), so RL without a hint mostly
+teaches the policy to use what's there, and RL with the hint teaches it to ignore it.
 
 ## 2026-12-07 (later) · Sudoku m=1 replicates the grid result; flag replicates on SmolLM3
 
