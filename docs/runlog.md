@@ -40,7 +40,7 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
 
-## 2026-12-08 (evening) · Error bars for everything, the difficulty split, first figures
+## 2026-12-08 (afternoon) · Error bars for everything, the difficulty split, first figures
 
 `results/errorbars.md` (+ per-seed `errorbars_*.json`) now covers every grid arm (0.6B, 1.7B,
 SmolLM3, reliability, KL 0.1, drop/recover) and Sudoku, split by the number of wrong cells m.
