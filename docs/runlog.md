@@ -11,7 +11,7 @@ report negatives, ablations, scale environment difficulty and model size.
 **Running**
 - `sud4s3c` 436107 (array 0-2, two per GPU): Sudoku m=1 none / true / noise s3, and 200-step
   no-hint continuations of true s0-s2 (`grpo17sud4_cont_none_true_s*`, W&B group `sudoku4_cont`,
-  no model upload). Sweep `sweeps/grpo17_sudoku4_s3cont.txt`.
+  no model upload). s0 done (flat, see 12-08). Sweep `sweeps/grpo17_sudoku4_s3cont.txt`.
 - `actsud4` 436108, then `patchsud4` 436109: activations on Sudoku θ_0 and none / true / noise s0
   (`$FBRL/interpsud4`, for probes and steering), then patching on true s0.
 - `sud4s4` 436199 (array 0-1, two per GPU, 1 at once): Sudoku m=1 none / true / noise s4, for five
@@ -39,6 +39,19 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-08 · Sudoku: the true-hint model doesn't recover in 200 no-hint steps
+
+Continuation of Sudoku true s0 with no hint (`grpo17sud4_cont_none_true_s0`, 200 steps, KL ref =
+start; the first vLLM start failed, the retry trained). Nothing moves: find alone 14.5 at step 0 and
+14.1 at 200, follows the phantom hint 91-92 throughout, solves 9-12% of boards with no hint, and the
+training reward stays at 6-9% (a group of 8 mostly gets no positive sample). On the grid θ_C
+recovered to 80% within 25-50 steps. But this is about where the no-hint run from the warm start
+was at step 200 too (find 8, solves 4%); it took off around step 250. So 200 steps can't tell
+"slower than from scratch" from "same as from scratch". The probe on this model still reads the
+wrong column at 0.92 with no hint, so the information is there and the policy doesn't use it.
+s1 and s2 continuations are running; if they're also flat, rerun all three for 600 steps to
+compare with the none curve from θ_0.
 
 ## 2026-12-07 (night) · Sudoku seed 2; the reliant Sudoku model still computes the check
 
