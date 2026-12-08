@@ -23,11 +23,13 @@ a wash, delete its artifact at the next check-in.
 
 **Milestones**
 1. 12-06: error bars. Mean ± 95% bootstrap CI over seeds for every reported number (behaviour,
-   probes, recovery, reliability, SmolLM3), seed dots on every plot. CPU only.
+   probes, recovery, reliability, SmolLM3), seed dots on every plot. CPU only. Done 12-08 for
+   behaviour, reliability and Sudoku (`results/errorbars.md`); probes are per seed on Sudoku only.
 2. 12-06: Sudoku. Port Patrick's `n`/`k` board sizes (origin/environments, old layout) into
    `gridenvs/sudoku`, measure 1.7B cold success at 4x4, SFT warm start if needed, then none / true /
    noise × 3 seeds. Second task; 6x6 is the difficulty step.
 3. 12-07: difficulty on the grid. Split existing evals by m = 1 vs 2; if time, a harder training set.
+   Done 12-08: the grid shows no m effect; Sudoku m = 2 is the difficulty step.
 4. 12-08: probes and the two tests on every new model; figures with error bars; methods and results
    drafted.
 5. 12-09: freeze experiments; reruns only.
@@ -37,6 +39,21 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-08 (evening) · Error bars for everything, the difficulty split, first figures
+
+`results/errorbars.md` (+ per-seed `errorbars_*.json`) now covers every grid arm (0.6B, 1.7B,
+SmolLM3, reliability, KL 0.1, drop/recover) and Sudoku, split by the number of wrong cells m.
+`fbrl.errorbars` picks its columns from the runs, so Sudoku works, and `--by-m` splits by m.
+Figures from `fbrl.figures` in `results/figures/` (PDF + PNG): behaviour per arm, reliability,
+recovery curves, probe vs policy on Sudoku.
+
+**Difficulty.** On the grid m barely matters: on `distinct` the no-hint and noise models find the
+violation 98-100% at m = 1 and m = 2 (follow a false hint 0% vs 6-9%), the true-hint models 41%
+at both. `ineq` is hard for every arm at both m (find alone 20-30%). So the grid gives no
+difficulty axis. Sudoku does, even though it trains on m = 1 only: none finds alone 82 → 63 and
+solves 82 → 33% from m = 1 to m = 2, noise 86 → 71 and 86 → 35%, true 9 → 12 and 9 → 0%. The
+true-hint models follow a false hint 100% at m = 1 and 79% at m = 2.
 
 ## 2026-12-08 (late) · Sudoku: continuations recover a little; D(θ) on every Sudoku model
 
