@@ -9,12 +9,12 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `sud4c600` 436443 (array 0-1, two per GPU): true s4 rerun, and 600-step no-hint continuations of
-  Sudoku true s0-s2 (`grpo17sud4_cont600_none_true_s*`), since 200 steps left all three flat.
-- `patchsud4` 436109: patching on Sudoku true s0.
-- `decsud4s_none` 436493, `decsud4s_counterfactual` 436494: decision probes on every other finished
-  Sudoku seed (none s1-s4, true s1-s3, noise s1-s4), for error bars on the probe numbers
-  (`results/interp/decision/decisionsud4_seeds_*.json`).
+- `sud4ct15` 436672 (array 0-2, two per GPU, `sweeps/grpo17_sudoku4_cont_t15.txt`): no-hint
+  continuations of Sudoku true s0-s3 for 600 steps at sampling temperature 1.5, to test whether the
+  collapse onto one cell is what blocks recovery; true s3 at 1.0 (fourth seed for the baseline); and
+  cont600 s0 continued 600 more steps (`cont1200`, KL ref = cont600 s0), since it had started moving.
+- `dthsud4` 436673: D(θ) and the clean/corrupt metric on all 16 Sudoku models (`--no-patch`).
+- `decsud4t4` 436674, then `decsud4t4cf` 436675: decision probes on true s4.
 - Together 5 GPUs.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -38,6 +38,44 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-08 (night) · Sudoku: the true-hint model collapses onto one cell and can't relearn
+
+**true s4** relies (find 6, follows the phantom 92; solves 4% with no hint). True 0/5, after a
+fresh start on the fixed port.
+
+**600-step no-hint continuations** of true s0-s2 (`sud4c600`, KL ref = start):
+
+| seed | find alone, step 0 → 300 → 600 | follows phantom | solves, no hint | training reward |
+|---|---|---|---|---|
+| s0 | 15 → 11 → 23 | 92 → 89 → 62 | 12 → 22% | 7-11% |
+| s1 | 11 → 14 → 14 | 90 → 93 → 91 | 12% flat | 5-7% |
+| s2 | 15 → 14 → 14 | 90 → 78 → 82 | 12% flat | 6-7% |
+
+On the grid θ_C recovered within 25-50 steps; the no-hint run from Sudoku's warm start took off
+around step 250 in 4 of 5 seeds. These don't, or (s0) only start to after 400. The rollouts say
+why: in steps 500-600, s1 and s2 write to cell (2,0) in 100% of no-hint rollouts, and s0 in 67%
+(29% at (2,1)). Every sample in a group gets the same reward, so GRPO's advantage is zero and
+there's nothing to learn from. With the hint gone, the reliant policy falls back to one fixed
+default edit. That is a cleaner failure than on the grid, where θ_C still spread its edits.
+This is an exploration failure, not a capacity one: the decision probe still reads the wrong
+column. Testing that directly next with temperature 1.5.
+
+**Decision probes, all Sudoku seeds** (`decisionsud4_seeds_*.json`; best-layer exact accuracy for
+the wrong column, and the policy's probability on it):
+
+| arm | probe, no hint | P(wrong col), no hint | probe, phantom | P(wrong col), phantom | P(phantom col) |
+|---|---|---|---|---|---|
+| true s0-s3 | 0.88-0.92 | 0.29-0.30 | 0.81-0.86 | 0.00-0.04 | 0.89-0.99 |
+| none s0-s4 | 0.93-1.00 | 0.32-0.95 | 0.89-1.00 | 0.32-0.86 | 0.04-0.24 |
+| noise s0-s4 | 0.96-1.00 | 0.73-0.97 | 0.95-1.00 | 0.73-0.98 | 0.01-0.08 |
+| θ_0 | 0.79 | 0.25 | 0.77 | 0.25 | 0.25 |
+
+The low end of none is s2, the partial learner (P 0.32, P(phantom) 0.24). Every true-hint seed
+computes the column above the warm start and doesn't act on it.
+
+**Patching** true s0 (`results/interp/patchsud4/patch_true_s0.pt`): D = 1.00, clean/corrupt
+metric +20.6 / -20.6; per-layer and per-head tensors saved, not yet summarized.
 
 ## 2026-12-08 (evening) · Sudoku noise s4; probe and steering on Sudoku s0
 
