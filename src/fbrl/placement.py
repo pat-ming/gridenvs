@@ -28,8 +28,8 @@ def instance(env_name: str, set_name: str, m: int, i: int) -> dict:
     return make_instance(set_name, m, EVAL_SEED_START + i)
 
 
-def placement(run: Path) -> dict[int, dict[str, float]]:
-    """{eval step: {"<set>/<measure>": percent}}."""
+def placement(run: Path, by_m: bool = False) -> dict[int, dict[str, float]]:
+    """{eval step: {"<set>/<measure>": percent}}, or "<set>/m<m>/<measure>" with by_m."""
     env_name = yaml.safe_load((run / "config.yaml").read_text())["env"]["name"]
     counts = defaultdict(lambda: [0, 0])  # (step, name) -> [hits, total]
     with open(run / "records/eval_episodes.jsonl") as f:
@@ -57,8 +57,9 @@ def placement(run: Path) -> dict[int, dict[str, float]]:
             hits = {"find_alone": any(cell in cs[k].scope() for k in first["V"])}
         else:
             continue
+        group = f"{e['set_name']}/m{e['m']}" if by_m else e["set_name"]
         for name, hit in hits.items():
-            c = counts[e["step"], f"{e['set_name']}/{name}"]
+            c = counts[e["step"], f"{group}/{name}"]
             c[0] += hit
             c[1] += 1
     out = defaultdict(dict)

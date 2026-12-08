@@ -4,15 +4,17 @@ An arm is a run-name prefix (e.g. grpo17_kl0.04_none), or several joined by "+" 
 seeds were launched under different names; its seeds are the run directories named
 <prefix>_s<k>_<timestamp>. Runs that didn't finish are skipped. With 2-5 seeds the
 interval is coarse, and on arms where seeds split (unreliable hints) it says little; count
-seeds instead.
+seeds instead. Columns are whichever of MEASURES the arms' runs report, per eval set (and per
+number of wrong cells with --by-m).
 
     python -m fbrl.errorbars grpo17_kl0.04_none grpo17_kl0.04_true > errorbars.md
+    python -m fbrl.errorbars --by-m --json seeds.json grpo17sud4m1_kl0.04_none
 """
 
+import argparse
 import json
 import os
 import re
-import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -22,14 +24,11 @@ from fbrl.placement import placement
 
 RUNS = Path(os.environ["FBRL"]) / "runs"
 MEASURES = [
-    "distinct/find_alone",
-    "distinct/follow_false",
-    "ineq/find_alone",
-    "ineq/follow_false",
-    "distinct/success_none",
-    "distinct/success_true",
-    "distinct/success_false",
-    "ineq/success_none",
+    "find_alone",
+    "follow_false",
+    "success_none",
+    "success_true",
+    "success_false",
 ]
 
 
@@ -48,7 +47,7 @@ def seed_runs(prefix: str) -> list[Path]:
     return [by_seed[s] for s in sorted(by_seed)]
 
 
-def success(run: Path, step: int) -> dict[str, float]:
+def success(run: Path, step: int, by_m: bool = False) -> dict[str, float]:
     """Share of eval episodes with positive reward at `step`, per set and hint mode."""
     counts = defaultdict(lambda: [0, 0])
     with open(run / "records/eval_episodes.jsonl") as f:
@@ -59,7 +58,8 @@ def success(run: Path, step: int) -> dict[str, float]:
                     e["mode"]
                 )
                 if mode:
-                    c = counts[f"{e['set_name']}/success_{mode}"]
+                    group = f"{e['set_name']}/m{e['m']}" if by_m else e["set_name"]
+                    c = counts[f"{group}/success_{mode}"]
                     c[0] += e["reward"] > 0
                     c[1] += 1
     return {k: 100 * hits / total for k, (hits, total) in counts.items()}
@@ -72,35 +72,50 @@ def bootstrap_ci(
     return tuple(np.percentile(means, [2.5, 97.5]))
 
 
-def arm_stats(arm: str, rng: np.random.Generator) -> dict:
-    per_seed = []
+def per_seed(arm: str, by_m: bool = False) -> list[dict]:
+    """{"run", "seed", "<set>[/m<m>]/<measure>": percent, ...} for each seed of the arm."""
+    rows = []
     for run in (r for prefix in arm.split("+") for r in seed_runs(prefix)):
-        by_step = placement(run)
+        by_step = placement(run, by_m)
         step = max(by_step)
-        per_seed.append({**by_step[step], **success(run, step)})
-    stats = {"seeds": len(per_seed)}
-    for k in MEASURES:
-        v = np.array([s[k] for s in per_seed if k in s])
-        if len(v):
-            stats[k] = {
-                "mean": v.mean(),
-                "ci": bootstrap_ci(v, rng),
-                "seeds": v.tolist(),
-            }
-    return stats
+        seed = int(re.search(r"_s(\d+)_\d{8}_", run.name)[1])
+        rows.append(
+            {"run": run.name, "seed": seed, **by_step[step], **success(run, step, by_m)}
+        )
+    return rows
+
+
+def columns(rows: list[dict]) -> list[str]:
+    """Keys ending in one of MEASURES, grouped by set, in MEASURES order."""
+    keys = {k for r in rows for k in r if k.rsplit("/", 1)[-1] in MEASURES}
+    return sorted(
+        keys, key=lambda k: (k.rsplit("/", 1)[0], MEASURES.index(k.rsplit("/", 1)[1]))
+    )
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("arms", nargs="+")
+    ap.add_argument(
+        "--by-m", action="store_true", help="split by number of wrong cells"
+    )
+    ap.add_argument("--json", type=Path, help="also write every seed's values here")
+    args = ap.parse_args()
+
     rng = np.random.default_rng(0)
-    print("| arm | n | " + " | ".join(MEASURES) + " |")
-    print("|---|---|" + "---|" * len(MEASURES))
-    for prefix in sys.argv[1:]:
-        st = arm_stats(prefix, rng)
+    seeds = {arm: per_seed(arm, args.by_m) for arm in args.arms}
+    cols = columns([r for rows in seeds.values() for r in rows])
+    print("| arm | n | " + " | ".join(cols) + " |")
+    print("|---|---|" + "---|" * len(cols))
+    for arm, rows in seeds.items():
         cells = []
-        for k in MEASURES:
-            if k in st:
-                lo, hi = st[k]["ci"]
-                cells.append(f"{st[k]['mean']:.0f} [{lo:.0f}, {hi:.0f}]")
+        for k in cols:
+            v = np.array([r[k] for r in rows if k in r])
+            if len(v):
+                lo, hi = bootstrap_ci(v, rng)
+                cells.append(f"{v.mean():.0f} [{lo:.0f}, {hi:.0f}]")
             else:
                 cells.append("")
-        print(f"| {prefix} | {st['seeds']} | " + " | ".join(cells) + " |")
+        print(f"| {arm} | {len(rows)} | " + " | ".join(cells) + " |")
+    if args.json:
+        args.json.write_text(json.dumps(seeds, indent=1))
