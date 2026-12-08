@@ -15,7 +15,7 @@ source /engrfs/project/netanel.raviv/motti_k/fbrl/code/cluster/env.sh
 mkdir -p "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR" "$VLLM_CACHE_ROOT" "$FLASHINFER_WORKSPACE_BASE"
 
 echo "job $SLURM_JOB_ID on $SLURMD_NODENAME"
-nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader || true
 
 # The image's LD_LIBRARY_PATH points at its own torch build; the venv brings its own, so
 # drop those entries to keep the two from mixing. The image also sets MASTER_PORT=53394,
