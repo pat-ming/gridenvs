@@ -19,11 +19,12 @@ nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
 
 # The image's LD_LIBRARY_PATH points at its own torch build; the venv brings its own, so
 # drop those entries to keep the two from mixing. The image also sets MASTER_PORT=53394,
-# which collides when two runs share a node.
+# which collides when two runs share a node. Ports stay below the ephemeral range (32768+),
+# where a neighbour's outgoing sockets can take them first.
 run() {  # run <slot> <python module> [args...]
 	SLOT=$1 apptainer exec --nv --bind /engrfs:/engrfs,/scratch:/scratch "$IMAGE" bash -c '
 		export LD_LIBRARY_PATH=$(tr ":" "\n" <<<"${LD_LIBRARY_PATH:-}" | grep -v -e torch -e dist-packages | paste -sd:)
-		export MASTER_PORT=$((20000 + (SLURM_JOB_ID % 10000) * 4 + SLOT))
+		export MASTER_PORT=$((20000 + (SLURM_JOB_ID % 3000) * 4 + SLOT))
 		cd "$FBRL/code" && exec "$UV_PROJECT_ENVIRONMENT/bin/python" -m "$@"
 	' _ "${@:2}"
 }
