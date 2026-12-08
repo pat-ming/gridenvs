@@ -9,12 +9,13 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `grposm3fr` 434837_6: SmolLM3 true50 s4, the last SmolLM3 reliability run.
 - `sud4s3c` 436107 (array 0-2, two per GPU): Sudoku m=1 none / true / noise s3, and 200-step
   no-hint continuations of true s0-s2 (`grpo17sud4_cont_none_true_s*`, W&B group `sudoku4_cont`,
   no model upload). Sweep `sweeps/grpo17_sudoku4_s3cont.txt`.
 - `actsud4` 436108, then `patchsud4` 436109: activations on Sudoku θ_0 and none / true / noise s0
   (`$FBRL/interpsud4`, for probes and steering), then patching on true s0.
+- `sud4s4` 436199 (array 0-1, two per GPU, 1 at once): Sudoku m=1 none / true / noise s4, for five
+  seeds per arm like the grid.
 - Together 5 GPUs.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -50,6 +51,8 @@ none 2/3 check (s2 partial), noise 3/3, true 0/3. Both s2 runs on the shared GPU
 vLLM start and trained on the retry.
 
 **SmolLM3 true80 s4** follows (find 28.5, follow 100; `ineq` 44 / 100), so SmolLM3 at 80% is 3/5.
+Then true50 s4 checks (find 99.6, follow 5.9; `ineq` 35 / 84), so SmolLM3 at 50% is 3/5. That
+finishes the SmolLM3 reliability seeds (Qwen: 80% 0/5, 50% 3/5).
 
 **Decision probes on Sudoku** (`decsud4`, `decsud4cf`; `results/interp/decision/decisionsud4_*.json`).
 The reply is `WRITE v r c`; the position is after the correct value and row, the label is the
