@@ -9,7 +9,8 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `sud4ct15` 436672 (array 0-2, two per GPU, `sweeps/grpo17_sudoku4_cont_t15.txt`): no-hint
+- `sud4ct15` 436672_2 and 436772 (array 0-1; the first 0-1 died on `grpo.temperature`, which needs
+  `+` since it isn't in the base config), two per GPU, `sweeps/grpo17_sudoku4_cont_t15.txt`: no-hint
   continuations of Sudoku true s0-s3 for 600 steps at sampling temperature 1.5, to test whether the
   collapse onto one cell is what blocks recovery; true s3 at 1.0 (fourth seed for the baseline); and
   cont600 s0 continued 600 more steps (`cont1200`, KL ref = cont600 s0), since it had started moving.
