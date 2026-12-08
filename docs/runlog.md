@@ -9,11 +9,8 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `sud4ct15` 436772 (array 0-1, two per GPU, `sweeps/grpo17_sudoku4_cont_t15.txt` lines 1-4): no-hint
-  continuations of Sudoku true s0-s3 for 600 steps at sampling temperature 1.5 (`+grpo.temperature`;
-  the first try died on the missing `+`). Tests whether the collapse onto one cell blocks recovery.
 - `sud4rel` 437026_0: Sudoku m=1 true80 / true50 s0. Task 1 (s1) cancelled when the cap went to 2.
-- `patchsud4s1` 437027: patching on Sudoku true s1, held (`scontrol release` to run).
+- `patchsud4s1` 437027: patching on Sudoku true s1, released 12-08 evening.
 - GPU cap is 2 from 12-08 afternoon; most results are in and the rest is writing.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -39,6 +36,25 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-08 (evening) · Sudoku: temperature 1.5 doesn't break the collapse
+
+`sud4ct15` (436772/436830): the same 600-step no-hint continuations of true s0-s3, sampling at
+temperature 1.5 instead of 1.0. Step 0 → 600:
+
+| seed | find alone | follows phantom | solves, no hint | rollouts on (2,0), steps 500+ | same at T = 1.0 |
+|---|---|---|---|---|---|
+| s0 | 14 → 23 | 92 → 83 | 6 → 14 | 64% | find 22, follow 62 |
+| s1 | 11 → 14 | 90 → 21 | 5 → 6 | 100% | flat |
+| s2 | 14 → 14 | 90 → 92 | 6 → 6 | 100% | flat |
+| s3 | 9 → 49 | 86 → 40 | 4 → 38 | 17% (spread over column 0) | find 20, follow 30, solves 19 |
+
+At temperature 1.5, s1 and s2 still put 100% of their no-hint rollouts on (2,0), so every group
+gets the same reward and nothing moves; s1 stops following the phantom by step 100 but finds no
+more. s3, the one seed that already moved at 1.0, gets about twice as far (find 49, solves 38%),
+still well short of the no-hint runs (find 78-88). So sampling noise isn't what blocks recovery:
+the collapsed seeds are peaked enough that 1.5 doesn't spread them. Continuations don't upload
+models, nothing to delete.
 
 ## 2026-12-08 (afternoon) · Error bars for everything, the difficulty split, first figures
 
