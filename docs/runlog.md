@@ -9,12 +9,12 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `sud4s4` 436199_1: Sudoku m=1 noise s4. Task 0 (none s4, true s4): none s4 finished, true s4
-  failed three starts on EADDRINUSE (MASTER_PORT 45677 is in the ephemeral range, fixed in 9a6ecdb).
 - `sud4c600` 436443 (array 0-1, two per GPU): true s4 rerun, and 600-step no-hint continuations of
   Sudoku true s0-s2 (`grpo17sud4_cont600_none_true_s*`), since 200 steps left all three flat.
-- `patchsud4` 436109: patching on Sudoku true s0. `steersud4` 436444: steering along the probe
-  direction, layers 16-27. `probesud4` 436445 (CPU partition): probe on `$FBRL/interpsud4`.
+- `patchsud4` 436109: patching on Sudoku true s0.
+- `decsud4s_none` 436493, `decsud4s_counterfactual` 436494: decision probes on every other finished
+  Sudoku seed (none s1-s4, true s1-s3, noise s1-s4), for error bars on the probe numbers
+  (`results/interp/decision/decisionsud4_seeds_*.json`).
 - Together 5 GPUs.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -39,6 +39,31 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
 
+## 2026-12-08 (evening) · Sudoku noise s4; probe and steering on Sudoku s0
+
+**noise s4** checks but, like noise s2, learned late: find 61, follow 0, solves 62% with no hint
+(68% under a false hint). Noise 5/5 never follows; 3/5 reach find ≥ 85.
+
+**Probe on the prompt** (`probesud4`, CPU, `results/interp/probe_sud4_none.json`): the violated
+cells, read from line-free residuals, best layer. θ_0 0.89 balanced accuracy (exact set 0.40),
+none s0 0.97 (0.81), noise s0 0.96 (0.70), true s0 0.92 (0.52); shuffled-label control 0.51-0.52
+for all. So the true-hint model holds less of it on the prompt than the checkers, but more than the
+warm start.
+
+**Steering** (`steersud4`, column subspace from the last prompt token, layers 16-27; on_V = edit in
+the wrong column, on_next = edit in the column swap points to):
+
+| model | intact | ablate | swap (on_next) | random |
+|---|---|---|---|---|
+| θ_0 | 0.25 | 0.25 | 0.25 (0.26) | 0.25 |
+| none s0 | 0.98 | 0.97 | 0.96 (0.01) | 0.98 |
+| true s0 | 0.29 | 0.30 | 0.30 (0.29) | 0.29 |
+| noise s0 | 0.91 | 0.80 | 0.80 (0.10) | 0.91 |
+
+Same as on the grid: at the last prompt token the class-mean subspace barely matters, even to the
+models that check (noise s0 loses 11 points, none s0 1). So this doesn't test use; the
+decision-position probe and the continuations carry that argument.
+
 ## 2026-12-08 (later) · Sudoku seeds 3-4; none of the three continuations recovers in 200 steps
 
 Step 600, m=1 (find alone / follows the phantom hint; solves with no hint):
@@ -47,7 +72,7 @@ Step 600, m=1 (find alone / follows the phantom hint; solves with no hint):
 |---|---|---|---|---|---|
 | none | 84 / 0; 95% | 78 / 1; 95% | 31 / 3; 34% | 88 / 0; 95% | 80 / 0; 91% |
 | true | 13 / 92; 12% | 11 / 91; 9% | 14 / 88; 13% | 9 / 85; 7% | rerunning |
-| noise | 85 / 0; 96% | 95 / 0; 100% | 64 / 0; 73% | 87 / 0; 98% | running |
+| noise | 85 / 0; 96% | 95 / 0; 100% | 64 / 0; 73% | 87 / 0; 98% | 61 / 0; 62% |
 
 So none 4/5 check (s2 partial, never follows), noise 4/4, true 0/4. none s3 is again worse when
 shown a hint it never trained with (solves 68% with the true one, 63% with a false one).

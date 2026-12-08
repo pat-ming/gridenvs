@@ -1,0 +1,100 @@
+{
+ "layers": [
+  16,
+  27
+ ],
+ "set": "n4",
+ "n": 256,
+ "theta0": {
+  "model": "/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-qwen3-1.7b-sudoku4",
+  "intact": {
+   "success": 0.0159,
+   "on_V": 0.2501,
+   "on_next": 0.25
+  },
+  "ablate": {
+   "success": 0.0161,
+   "on_V": 0.251,
+   "on_next": 0.2637
+  },
+  "swap": {
+   "success": 0.0161,
+   "on_V": 0.2509,
+   "on_next": 0.2635
+  },
+  "random": {
+   "success": 0.0158,
+   "on_V": 0.2499,
+   "on_next": 0.2502
+  }
+ },
+ "none_s0": {
+  "model": "/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17sud4m1_kl0.04_none_s0_20261207_185610_435261/checkpoints/final",
+  "intact": {
+   "success": 0.9721,
+   "on_V": 0.9778,
+   "on_next": 0.0181
+  },
+  "ablate": {
+   "success": 0.9516,
+   "on_V": 0.9658,
+   "on_next": 0.0173
+  },
+  "swap": {
+   "success": 0.9466,
+   "on_V": 0.9603,
+   "on_next": 0.0135
+  },
+  "random": {
+   "success": 0.9763,
+   "on_V": 0.9826,
+   "on_next": 0.0129
+  }
+ },
+ "true_s0": {
+  "model": "/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17sud4m1_kl0.04_true_s0_20261207_201856_435259/checkpoints/final",
+  "intact": {
+   "success": 0.0609,
+   "on_V": 0.292,
+   "on_next": 0.253
+  },
+  "ablate": {
+   "success": 0.0699,
+   "on_V": 0.2963,
+   "on_next": 0.2964
+  },
+  "swap": {
+   "success": 0.0702,
+   "on_V": 0.2968,
+   "on_next": 0.2942
+  },
+  "random": {
+   "success": 0.0612,
+   "on_V": 0.2924,
+   "on_next": 0.2506
+  }
+ },
+ "noise_s0": {
+  "model": "/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17sud4m1_kl0.04_noise_s0_20261207_215354_435544/checkpoints/final",
+  "intact": {
+   "success": 0.91,
+   "on_V": 0.9115,
+   "on_next": 0.0212
+  },
+  "ablate": {
+   "success": 0.7827,
+   "on_V": 0.8029,
+   "on_next": 0.0991
+  },
+  "swap": {
+   "success": 0.7802,
+   "on_V": 0.7996,
+   "on_next": 0.104
+  },
+  "random": {
+   "success": 0.9086,
+   "on_V": 0.9104,
+   "on_next": 0.0234
+  }
+ }
+}
