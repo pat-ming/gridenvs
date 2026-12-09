@@ -9,10 +9,7 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `sud4rel` 437848 (array 1 of `sweeps/grpo17_sudoku4_rel.txt`): Sudoku m=1 true80 / true50 s1,
-  requeued 12-08 evening after s0 finished (the first s1 try was cancelled for the cap).
-- `patchsud4s1` 437027: patching on Sudoku true s1, released 12-08 evening (s0 took 4h).
-- GPU cap is 2 from 12-08 afternoon; most results are in and the rest is writing.
+- Nothing, as of 12-08 late evening. Cap stays 2; everything queued has finished.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
 0.6B `beta` 0.1, and the `grpo17_ckcont` step-100..500 continuations. Local copies stay in
@@ -37,6 +34,33 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-08 (late evening) · Sudoku reliability seed 1; patching true s1
+
+**Unreliable hints, seed 1** (`sud4rel` 437848; true50 needed one retry at startup):
+
+| arm | find alone | follows phantom | solves: no hint / true / false hint |
+|---|---|---|---|
+| true80 s0 | 12 | 89 | 7 / 70 / 0 |
+| true80 s1 | 10 | 90 | 5 / 69 / 0 |
+| true50 s0 | 77 | 0 | 62 / 67 / 65 |
+| true50 s1 | 31 | 0 | 27 / 66 / 66 |
+
+80%: both seeds learn to follow between steps 200 and 400 and never check. 50%: both ignore the hint
+(follow 0); s0 checks, s1 is still climbing at step 600 (find 13 → 22 → 31 over the last 200 steps),
+a late learner like noise s2/s4. So on Sudoku 80% relies 2/2 and 50% ignores the hint 2/2.
+
+**Patching** (`results/interp/patchsud4/patch_true_s{0,1}.pt`, metric normalized so corrupt = 0 and
+clean = 1). Both seeds agree:
+- D = 1.00, clean/corrupt +19.7/-19.6 (s1), +20.6/-20.6 (s0).
+- Patching the residual at the first token where the true and phantom hints differ restores about
+  half (0.47 s0, 0.51 s1) at every layer through 17, then drops to 0 by layer 22; from layer 19 the
+  effect sits at the reply-prefix positions instead (0.4-0.6, up to 0.77/0.88 at the last layer).
+  Only half because the two hints differ in several tokens and this patches one of them.
+- So the hint stays at its own tokens through about layer 17 and moves to where the answer is
+  written around 18-19, the same handoff as θ_C on the grid (layers 16-18).
+- Top single heads: L0.H7 (0.45/0.55), L0.H3 (0.38/0.21), then L17.H1 and L22.H9 (0.07-0.12).
+  L0.H3 was also one of the two strongest heads on the grid.
 
 ## 2026-12-08 (evening, later) · Sudoku under unreliable hints, seed 0
 
