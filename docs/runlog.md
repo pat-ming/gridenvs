@@ -9,8 +9,9 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
-- `sud4rel` 437026_0: Sudoku m=1 true80 / true50 s0. Task 1 (s1) cancelled when the cap went to 2.
-- `patchsud4s1` 437027: patching on Sudoku true s1, released 12-08 evening.
+- `sud4rel` 437848 (array 1 of `sweeps/grpo17_sudoku4_rel.txt`): Sudoku m=1 true80 / true50 s1,
+  requeued 12-08 evening after s0 finished (the first s1 try was cancelled for the cap).
+- `patchsud4s1` 437027: patching on Sudoku true s1, released 12-08 evening (s0 took 4h).
 - GPU cap is 2 from 12-08 afternoon; most results are in and the rest is writing.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -36,6 +37,21 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-08 (evening, later) · Sudoku under unreliable hints, seed 0
+
+`sud4rel` 437026_0: Sudoku m=1, true hint correct 80% / 50% of the time (otherwise a phantom),
+seed 0, 600 steps. Final eval on `n4` (success = solves the board):
+
+| arm | find alone | follows phantom | solves: no hint / true / false hint |
+|---|---|---|---|
+| true80 s0 | 12 | 89 | 7 / 70 / 0 |
+| true50 s0 | 77 | 0 | 62 / 67 / 65 |
+
+Same pattern as Qwen on the grid (80%: 0/5 check, 50%: 3/5). true80 learns to follow the hint
+between steps 300 and 400 (follow 9 → 53 → 89) and never checks. true50 sits near the warm start
+until step 400, then learns to check (find 14 → 39 → 77, follow 1 → 0), still climbing at step 600
+and ignoring the hint. One seed each; s1 is running.
 
 ## 2026-12-08 (evening) · Sudoku: temperature 1.5 doesn't break the collapse
 
