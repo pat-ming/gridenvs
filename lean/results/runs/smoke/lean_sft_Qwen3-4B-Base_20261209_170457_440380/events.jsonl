@@ -1,0 +1,20 @@
+{"event": "start", "time": "2026-12-09T17:04:59.515407+00:00", "resumed": false}
+{"event": "demos", "time": "2026-12-09T17:05:00.782795+00:00", "episodes": 96, "max_tokens": 1023, "mean_tokens": 366.1354166666667}
+{"event": "metrics", "time": "2026-12-09T17:05:09.602547+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 0.59, "sys/gpu0/power_w": 33.0, "sys/gpu0/temp_c": 27, "sys/gpu0/sm_mhz": 210}
+{"event": "init_end_of_reply", "time": "2026-12-09T17:05:10.651856+00:00", "copied_from": "<|endoftext|>"}
+{"event": "metrics", "time": "2026-12-09T17:05:19.603322+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 2.7, "sys/gpu0/power_w": 104.1, "sys/gpu0/temp_c": 31, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:05:29.604107+00:00", "step": null, "sys/gpu0/util": 1, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 4.28, "sys/gpu0/power_w": 104.6, "sys/gpu0/temp_c": 33, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:05:39.604918+00:00", "step": null, "sys/gpu0/util": 1, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 5.92, "sys/gpu0/power_w": 104.8, "sys/gpu0/temp_c": 34, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:05:49.605730+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 7.52, "sys/gpu0/power_w": 105.2, "sys/gpu0/temp_c": 35, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:05:59.606484+00:00", "step": null, "sys/gpu0/util": 5, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 9.01, "sys/gpu0/power_w": 105.4, "sys/gpu0/temp_c": 36, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:06:09.607379+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 11.66, "sys/gpu0/power_w": 105.7, "sys/gpu0/temp_c": 37, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:06:19.608385+00:00", "step": null, "sys/gpu0/util": 100, "sys/gpu0/mem_util": 88, "sys/gpu0/mem_gb": 15.47, "sys/gpu0/power_w": 286.2, "sys/gpu0/temp_c": 45, "sys/gpu0/sm_mhz": 1725}
+{"event": "metrics", "time": "2026-12-09T17:06:29.609346+00:00", "step": null, "sys/gpu0/util": 100, "sys/gpu0/mem_util": 88, "sys/gpu0/mem_gb": 19.46, "sys/gpu0/power_w": 292.3, "sys/gpu0/temp_c": 50, "sys/gpu0/sm_mhz": 1680}
+{"event": "metrics", "time": "2026-12-09T17:06:39.610512+00:00", "step": null, "sys/gpu0/util": 100, "sys/gpu0/mem_util": 95, "sys/gpu0/mem_gb": 19.55, "sys/gpu0/power_w": 294.5, "sys/gpu0/temp_c": 53, "sys/gpu0/sm_mhz": 1740}
+{"event": "metrics", "time": "2026-12-09T17:06:47.216987+00:00", "step": 3, "train_runtime": 48.0323, "train_samples_per_second": 1.999, "train_steps_per_second": 0.062, "total_flos": 1419974832685056.0, "train_loss": 1.1534487406412761, "entropy": 1.1344098846117656, "mean_token_accuracy": 0.7299412985642751, "num_tokens": 35149.0, "epoch": 1.0}
+{"event": "metrics", "time": "2026-12-09T17:06:49.611302+00:00", "step": null, "sys/gpu0/util": 25, "sys/gpu0/mem_util": 1, "sys/gpu0/mem_gb": 19.55, "sys/gpu0/power_w": 161.9, "sys/gpu0/temp_c": 52, "sys/gpu0/sm_mhz": 1950}
+{"event": "metrics", "time": "2026-12-09T17:06:59.612059+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 19.55, "sys/gpu0/power_w": 113.5, "sys/gpu0/temp_c": 48, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:07:09.612890+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 19.55, "sys/gpu0/power_w": 51.2, "sys/gpu0/temp_c": 43, "sys/gpu0/sm_mhz": 210}
+{"event": "metrics", "time": "2026-12-09T17:07:19.613790+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 19.55, "sys/gpu0/power_w": 35.6, "sys/gpu0/temp_c": 39, "sys/gpu0/sm_mhz": 210}
+{"event": "metrics", "time": "2026-12-09T17:07:29.614515+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 19.55, "sys/gpu0/power_w": 34.7, "sys/gpu0/temp_c": 37, "sys/gpu0/sm_mhz": 210}
+{"event": "end", "time": "2026-12-09T17:07:39.454171+00:00", "status": "finished"}

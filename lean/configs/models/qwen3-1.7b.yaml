@@ -1,0 +1,2 @@
+# SFT: --set model.name=Qwen/Qwen3-1.7B-Base. GRPO and eval start from the warm start.
+model: {name: /engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/models/sft-qwen3-1.7b, tag: qwen3-1.7b}

@@ -1,0 +1,39 @@
+experiment:
+  name: lean_eval_{model.tag}
+  tags:
+  - lean
+  - eval
+  - '{model.tag}'
+  notes: 'Lean repair, held-out {eval.split}: {model.tag} under no feedback, Lean''s
+    error, a false line, and noise.'
+  seed: 0
+  output_dir: /engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/runs
+model:
+  name: /engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/runs/lean_grpo_qwen3-1.7b_none_s0_20261209_195351_440757/checkpoints/final
+  tag: grpo-qwen3-1.7b-none-s0
+  chat_template_kwargs:
+    enable_thinking: false
+env:
+  name: lean
+  max_reply_tokens: 96
+  workers: null
+eval:
+  split: test
+  H: 2
+  modes:
+  - none
+  - 'true'
+  - counterfactual
+  - noise
+  n_instances: null
+  samples: 8
+  temperature: 1.0
+  save_tokens: true
+tracking:
+  wandb:
+    enabled: true
+    entity: cse-5100-fall-2026
+    project: fbrl
+    group: lean_eval
+  best:
+    metric: null

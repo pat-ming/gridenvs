@@ -1,0 +1,38 @@
+experiment:
+  name: "lean_sft_{model.name}"
+  tags: ["lean", "sft", "{model.name}"]
+  notes: "Lean repair warm start for {model.name}: one epoch on {demos.n_episodes} reference fixes, modes spread evenly, so GRPO starts from a model that follows the reply format and sometimes succeeds."
+  seed: 0
+  output_dir: /engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/runs
+  export: null  # also copy the final checkpoint here
+
+model:
+  name: Qwen/Qwen3-1.7B-Base
+  chat_template_kwargs: {enable_thinking: false}
+  lora: null
+
+env:
+  name: lean
+  H: 2
+  max_reply_tokens: 96
+
+demos:
+  n_episodes: 4000
+  modes: [none, "true", noise]
+
+tracking:
+  wandb: {enabled: true, entity: cse-5100-fall-2026, project: fbrl, group: lean_sft, log_model: true}
+  best: {metric: null}
+
+sft:
+  num_train_epochs: 1
+  per_device_train_batch_size: 16
+  gradient_accumulation_steps: 2
+  learning_rate: 1.0e-5
+  lr_scheduler_type: cosine
+  warmup_steps: 0.03  # a float below 1 is a ratio of total steps
+  bf16: true
+  model_init_kwargs: {dtype: bfloat16}
+  logging_steps: 5
+  save_strategy: "no"
+  max_length: 2048

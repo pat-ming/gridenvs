@@ -1,0 +1,72 @@
+experiment:
+  name: lean_grpo_{model.tag}_{env.mode}_s{experiment.seed}
+  tags:
+  - lean
+  - grpo
+  - '{model.tag}'
+  - mode-{env.mode}
+  notes: 'Lean repair, theta_{env.mode}, {model.tag}, seed {experiment.seed}: multi-turn
+    GRPO (H={env.H}) from the SFT warm start, KL beta {grpo.beta}. Does training with
+    Lean''s error line change no-feedback repair and reliance on a false line?'
+  seed: 0
+  output_dir: /engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/runs
+  multi_gpu: false
+model:
+  name: /engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/models/sft-qwen3-4b
+  tag: qwen3-4b
+  chat_template_kwargs:
+    enable_thinking: false
+  lora:
+    r: 64
+    lora_alpha: 128
+    target_modules: all-linear
+    task_type: CAUSAL_LM
+env:
+  name: lean
+  mode: 'true'
+  H: 2
+  max_reply_tokens: 96
+  workers: null
+eval:
+  every: 25
+  at_start: true
+  split: val
+  H: 2
+  modes:
+  - none
+  - 'true'
+  - counterfactual
+  n_instances: 48
+  samples: 4
+  temperature: 1.0
+tracking:
+  wandb:
+    enabled: true
+    entity: cse-5100-fall-2026
+    project: fbrl
+    group: lean_grpo
+    log_model: true
+  best:
+    metric: null
+  rollout_table_every: 25
+grpo:
+  max_steps: 300
+  per_device_train_batch_size: 16
+  gradient_accumulation_steps: 8
+  num_generations: 8
+  learning_rate: 1.0e-05
+  lr_scheduler_type: constant_with_warmup
+  warmup_steps: 10
+  beta: 0.04
+  bf16: true
+  model_init_kwargs:
+    dtype: bfloat16
+  gradient_checkpointing: true
+  use_vllm: true
+  vllm_mode: colocate
+  vllm_gpu_memory_utilization: 0.3
+  vllm_max_model_length: 4096
+  max_completion_length: 2048
+  logging_steps: 1
+  save_steps: 100
+  log_completions: false
