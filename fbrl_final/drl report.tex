@@ -42,8 +42,7 @@
 \newcommand{\EC}{E_{\mathrm{C}}}
 \newcommand{\ED}{E_{\mathrm{D}}}
 
-\title{Outsourcing or Internalizing Computation? \\
-Mechanistic Effects of Feedback and Verification in RL Post-Training}
+\title{Mechanistic Effects of Feedback and Verification in Post-Training}
 
 \author{%
   Patrick Ming \\
@@ -65,11 +64,11 @@ Mechanistic Effects of Feedback and Verification in RL Post-Training}
 \begin{abstract}
   Language-model agents are increasingly trained with reinforcement learning against verifiers (compilers, test suites, proof checkers) that tell the agent where its attempt went wrong.
   Most of what a verifier reports could be worked out from what the agent already sees, so an agent trained with it can either keep finding problems itself or learn to wait to be told.
-  Both earn the same reward.
-  They differ only when the verifier is missing or wrong, which is when the agent has to rely on itself.
+  Both earn the same reward, but they behave very differently once the verifier is missing or points the wrong way, which is exactly when the agent has to rely on itself.
   We study this in a $4\times4$ grid-repair task where the hint is a deterministic function of the grid, so it cannot change the optimal return, with a noise hint of the same form as a control.
   On Qwen3-1.7B, SmolLM3-3B and a second task ($4\times4$ Sudoku), training with the true hint costs competence and builds reliance: the models find the problem alone far less often (41\% against 100\% on the grid, 9\% against 82\% on Sudoku) and follow a false hint almost every time, even when the grid contradicts it.
-  A linear probe still decodes the broken constraint from most of these models, which put almost no probability on it.
+  Yet the answer is often still inside them.
+  A simple classifier trained on their internal activations (a linear probe) recovers which constraint is broken in most of these models, even though they almost never edit it.
   Without the hint, competence returns within a few hundred steps on the grid but barely on Sudoku, and on both the reliance stays.
   On Lean proof repair, with the compiler's error as the hint, the reliance appears again and the hidden competence does not.
 \end{abstract}
@@ -78,26 +77,22 @@ Mechanistic Effects of Feedback and Verification in RL Post-Training}
 \section{Introduction}
 \label{sec:intro}
 
-Language-model agents are increasingly post-trained with reinforcement learning against verifiers (test suites, compilers, proof checkers).
-In multi-turn settings the verifier does more than score the final answer: between attempts it tells the agent where the current one fails, and the agent acts on that.
-A good deal of these agents' usefulness comes from this loop.
-It also means they learn in an environment that points at the bug for them.
+When a coding agent's test fails, the test runner doesn't just say no; it names the assertion that broke and the line it broke on.
+Agents trained with reinforcement learning against verifiers like this (test suites, compilers, proof checkers) learn inside that loop: between attempts the verifier says where the current one fails, the agent acts on it, and a good deal of their usefulness comes from exactly this back and forth.
+It does mean, though, that they learn in an environment that points at the bug for them.
+One might expect a capable enough model to learn to find the bug anyway, since it has to understand the report to use it.
+Whether it does is the question here, and the answer turns out to be partly yes: the check is still computed inside the model, which just stops acting on it.
 
-We wanted to know what that does to the agent's own sense of what is wrong.
-Repairing code or a proof takes two things: reading the state to see what is broken, and acting on it.
-A verifier's report covers the first (a failing test or a compiler error is a function of the attempt the agent just wrote), so an agent trained with it can keep doing that reading itself and treat the report as confirmation, or stop and let the report do it.
-Both earn the same reward.
-They come apart in two situations.
-When the verifier is missing, an agent that has stopped reading the state has nothing to go on.
-When the verifier is wrong, an agent that still reads it can notice that what it is told doesn't match what it sees, and one that doesn't will follow the error.
+The reason this can happen is that the report is redundant.
+Fixing code or a proof takes two steps, working out what is broken and then fixing it, and a verifier hands the agent the first step for free, even though the agent could have worked it out (a compiler error follows directly from the code the agent just wrote).
+So an agent trained with the report can keep looking for itself and treat the report as a second opinion, or stop looking and simply act on the report.
+Both earn the same reward, and the difference only shows when the verifier is missing, where the agent that stopped looking has nothing to go on, or wrong, where the agent that still looks can notice that what it is told doesn't match what it sees and the other follows the error.
 
-Neither situation is rare.
-Many tasks have no verifier at all, and the ones that do have imperfect ones: tests are flaky or incomplete, and on the Lean proofs in Section~\ref{sec:lean} the compiler's first error names the faulty line in only about two thirds of cases.
-Models already handle this badly at test time.
-They accept a faulty tool's output when nothing signals the error \citep{sun2024tools}, code models trained with RL on execution feedback repair less reliably when that feedback is randomized \citep{gehring2024rlef}, and without an external signal, self-correction stops helping \citep{huang2024selfcorrect,stechly2025selfverification}.
-In people the pattern has a name, automation bias \citep{parasuraman2010complacency}.
-What these results leave open is whether training causes it.
-That matters for how such agents are trained, and also for how they are evaluated: a model tested with its verifier present can look competent when it isn't.
+Both happen more than one might hope.
+Many tasks an agent faces have no verifier at all, and the ones that do have imperfect ones: tests are flaky or incomplete, and on the Lean proofs in Section~\ref{sec:lean} the compiler's first error names the faulty line in only about two thirds of cases.
+Models already handle this badly at test time: they accept a faulty tool's output when nothing signals the error \citep{sun2024tools}, code models trained with RL on execution feedback repair less reliably when that feedback is randomized \citep{gehring2024rlef}, and without an external signal, self-correction stops helping \citep{huang2024selfcorrect,stechly2025selfverification}.
+(In people the same pattern has a name, automation bias \citep{parasuraman2010complacency}.)
+What these results leave open is whether training causes it, which matters for how such agents are trained and also for how they are evaluated, since a model tested with its verifier present can look competent when it isn't.
 We train with and without the verifier's hint and ask three questions of the result:
 \begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt]
   \item \textit{Competence.} With no hint, can the model still find what is wrong?
