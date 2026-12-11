@@ -63,21 +63,15 @@ Mechanistic Effects of Feedback and Verification in RL Post-Training}
 % Abstract: context, gap, approach, results, release.
 
 \begin{abstract}
-  Language-model agents are increasingly trained with reinforcement learning against verifiers
-  (compilers, test suites, proof checkers) that tell the agent where its attempt went wrong. Most
-  of what a verifier reports could be worked out from what the agent already sees, so an agent
-  trained with it can either keep finding problems itself or learn to wait to be told. Both earn
-  the same reward. They differ only when the verifier is missing or wrong, which is when the
-  agent has to rely on itself. We study this in a $4\times4$ grid-repair task where the hint is a
-  deterministic function of the grid, so it cannot change the optimal return, with a noise hint of
-  the same form as a control. On Qwen3-1.7B, SmolLM3-3B and a second task ($4\times4$ Sudoku),
-  training with the true hint costs competence and builds reliance: the models find the problem
-  alone far less often (41\% against 100\% on the grid, 9\% against 82\% on Sudoku) and follow a
-  false hint almost every time, even when the grid contradicts it. A linear probe still decodes
-  the broken constraint from most of these models, which put almost no probability on it. Without
-  the hint, competence returns within a few hundred steps on the grid but barely on Sudoku, and on
-  both the reliance stays. On Lean proof repair, with the compiler's error as the hint, the
-  reliance appears again and the hidden competence does not.
+  Language-model agents are increasingly trained with reinforcement learning against verifiers (compilers, test suites, proof checkers) that tell the agent where its attempt went wrong.
+  Most of what a verifier reports could be worked out from what the agent already sees, so an agent trained with it can either keep finding problems itself or learn to wait to be told.
+  Both earn the same reward.
+  They differ only when the verifier is missing or wrong, which is when the agent has to rely on itself.
+  We study this in a $4\times4$ grid-repair task where the hint is a deterministic function of the grid, so it cannot change the optimal return, with a noise hint of the same form as a control.
+  On Qwen3-1.7B, SmolLM3-3B and a second task ($4\times4$ Sudoku), training with the true hint costs competence and builds reliance: the models find the problem alone far less often (41\% against 100\% on the grid, 9\% against 82\% on Sudoku) and follow a false hint almost every time, even when the grid contradicts it.
+  A linear probe still decodes the broken constraint from most of these models, which put almost no probability on it.
+  Without the hint, competence returns within a few hundred steps on the grid but barely on Sudoku, and on both the reliance stays.
+  On Lean proof repair, with the compiler's error as the hint, the reliance appears again and the hidden competence does not.
 \end{abstract}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -97,23 +91,18 @@ They come apart in two situations.
 When the verifier is missing, an agent that has stopped reading the state has nothing to go on.
 When the verifier is wrong, an agent that still reads it can notice that what it is told doesn't match what it sees, and one that doesn't will follow the error.
 
-Neither situation is rare. Many tasks have no verifier at all, and the ones that do have
-imperfect ones: tests are flaky or incomplete, and on the Lean proofs in
-Section~\ref{sec:lean} the compiler's first error names the faulty line in only about two thirds
-of cases. Models already handle this badly at test time. They accept a faulty tool's output when
-nothing signals the error \citep{sun2024tools}, code models trained with RL on execution feedback
-repair less reliably when that feedback is randomized \citep{gehring2024rlef}, and without an
-external signal, self-correction stops helping \citep{huang2024selfcorrect,stechly2025selfverification}.
-In people the pattern has a name, automation bias \citep{parasuraman2010complacency}. What these
-results leave open is whether training causes it. That matters for how such agents are trained,
-and also for how they are evaluated: a model tested with its verifier present can look competent
-when it isn't. We train with and without the verifier's hint and ask three questions of the
-result:
+Neither situation is rare.
+Many tasks have no verifier at all, and the ones that do have imperfect ones: tests are flaky or incomplete, and on the Lean proofs in Section~\ref{sec:lean} the compiler's first error names the faulty line in only about two thirds of cases.
+Models already handle this badly at test time.
+They accept a faulty tool's output when nothing signals the error \citep{sun2024tools}, code models trained with RL on execution feedback repair less reliably when that feedback is randomized \citep{gehring2024rlef}, and without an external signal, self-correction stops helping \citep{huang2024selfcorrect,stechly2025selfverification}.
+In people the pattern has a name, automation bias \citep{parasuraman2010complacency}.
+What these results leave open is whether training causes it.
+That matters for how such agents are trained, and also for how they are evaluated: a model tested with its verifier present can look competent when it isn't.
+We train with and without the verifier's hint and ask three questions of the result:
 \begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt]
   \item \textit{Competence.} With no hint, can the model still find what is wrong?
   \item \textit{Reliance.} Given a hint that contradicts the state, does it notice?
-  \item \textit{Mechanism.} If it fails both, is the ability gone, or is the answer still
-    computed inside and left unused?
+  \item \textit{Mechanism.} If it fails both, is the ability gone, or is the answer still computed inside and left unused?
 \end{enumerate}
 
 \begin{figure}[t]
@@ -170,32 +159,25 @@ result:
   \label{fig:overview}
 \end{figure}
 
-We answer them in a small environment where the hint can't change what is achievable
-(Figure~\ref{fig:overview}). A language model repairs a $4\times4$ grid that violates a set of
-constraints, one cell per turn. The violated set is a function of the grid, so showing it leaves
-the optimal return unchanged (Proposition~\ref{prop:redundant}), and a noise hint of the same form
-controls for the extra tokens. Whatever differs after training then reflects which computation
-training selects. We repeat the study on $4\times4$ Sudoku, a harder repair task, and on Lean
-proof repair, where the hint is a real compiler error. What we find:
+We answer them in a small environment where the hint can't change what is achievable (Figure~\ref{fig:overview}).
+A language model repairs a $4\times4$ grid that violates a set of constraints, one cell per turn.
+The violated set is a function of the grid, so showing it leaves the optimal return unchanged (Proposition~\ref{prop:redundant}), and a noise hint of the same form controls for the extra tokens.
+Whatever differs after training then reflects which computation training selects.
+We repeat the study on $4\times4$ Sudoku, a harder repair task, and on Lean proof repair, where the hint is a real compiler error.
+What we find:
 \begin{enumerate}[leftmargin=*, itemsep=3pt, topsep=3pt]
-  \item \textit{Competence drops.} Qwen3-1.7B models trained with the true hint find the violation
-    alone on 41\% of held-out states (95\% CI 29--55, five seeds), against 99--100\% for models
-    trained with no hint or a noise hint. SmolLM3-3B and Sudoku split the same way. A flag hint
-    that says only \emph{whether} something is wrong leaves competence intact; it is being told
-    \emph{where} that removes it.
-  \item \textit{Reliance becomes near total.} The same models follow a false hint 99\% of the
-    time, editing a column whose values are plainly all different. On Qwen, a hint that was right
-    80\% of the time in training is followed on every seed.
-  \item \textit{The mechanism is mostly still there, unused.} Under a false hint, a probe decodes
-    the broken column from most true-hint models while the policy puts 0--1\% of its edits there.
-    The warm start already decodes it fairly well, so training with the hint mostly teaches the
-    model to stop using a reading it had, rather than never forming one.
+  \item \textit{Competence drops.} Qwen3-1.7B models trained with the true hint find the violation alone on 41\% of held-out states (95\% CI 29--55, five seeds), against 99--100\% for models trained with no hint or a noise hint.
+  SmolLM3-3B and Sudoku split the same way.
+  A flag hint that says only \emph{whether} something is wrong leaves competence intact; it is being told \emph{where} that removes it.
+  \item \textit{Reliance becomes near total.} The same models follow a false hint 99\% of the time, editing a column whose values are plainly all different.
+  On Qwen, a hint that was right 80\% of the time in training is followed on every seed.
+  \item \textit{The mechanism is mostly still there, unused.} Under a false hint, a probe decodes the broken column from most true-hint models while the policy puts 0--1\% of its edits there.
+  The warm start already decodes it fairly well, so training with the hint mostly teaches the model to stop using a reading it had, rather than never forming one.
 \end{enumerate}
-Removing the hint separates competence from reliance. On the grid, competence returns faster
-than the warm start learns it, and copying the retrained model's early layers into the original
-restores most of it, but the models still follow a false hint about 75\% of the time. On Sudoku,
-competence doesn't return at all, because the models have collapsed onto a single default edit
-and stopped exploring. On Lean, the reliance appears again and the hidden competence does not.
+Removing the hint separates competence from reliance.
+On the grid, competence returns faster than the warm start learns it, and copying the retrained model's early layers into the original restores most of it, but the models still follow a false hint about 75\% of the time.
+On Sudoku, competence doesn't return at all, because the models have collapsed onto a single default edit and stopped exploring.
+On Lean, the reliance appears again and the hidden competence does not.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Related work}
@@ -282,10 +264,8 @@ The quantity the study turns on is the diagnostic, the set of violated constrain
 \begin{equation}
   f(s)=V(s)=\{k : c_k \text{ is violated in } g\}.
 \end{equation}
-It is a deterministic function of the state, so anything the hint says, the model could in
-principle work out from the grid. The policy conditions on the whole conversation,
-$\pi(a_t\mid o_{0:t},a_{0:t-1})$, where each observation $o_t$ is the grid as text followed, in
-some conditions, by a line derived from $f$.
+It is a deterministic function of the state, so anything the hint says, the model could in principle work out from the grid.
+The policy conditions on the whole conversation, $\pi(a_t\mid o_{0:t},a_{0:t-1})$, where each observation $o_t$ is the grid as text followed, in some conditions, by a line derived from $f$.
 
 \textit{Sudoku.} The second task is $4\times4$ Sudoku with $2\times2$ boxes.
 Its twelve constraints are the rows, columns and boxes, a wrong cell breaks the three that contain it, and the model replies \texttt{WRITE v r c}.
@@ -326,15 +306,13 @@ None of them can raise the best achievable return:
 
 \begin{proposition}[Redundant hint]
   \label{prop:redundant}
-  If the diagnostic $f(s)$ is a deterministic function of the state, then $\EA$ and $\EC$ have
-  the same optimal expected return.
+  If the diagnostic $f(s)$ is a deterministic function of the state, then $\EA$ and $\EC$ have the same optimal expected return.
 \end{proposition}
 \begin{proof}[Proof sketch]
-  The conversation determines $s_t$ in both environments, so it suffices to consider policies
-  of the state. Any $\EA$ policy, run in $\EC$ while ignoring the hint, earns the same return,
-  so $J^\star_C\ge J^\star_A$. Any $\EC$ policy $\pi'$ can be run in $\EA$ by computing the hint
-  itself, $\tilde\pi(a\mid s)=\pi'(a\mid s,f(s))$, which earns the same return, so
-  $J^\star_A\ge J^\star_C$. Appendix~\ref{app:proof} gives the full argument.
+  The conversation determines $s_t$ in both environments, so it suffices to consider policies of the state.
+  Any $\EA$ policy, run in $\EC$ while ignoring the hint, earns the same return, so $J^\star_C\ge J^\star_A$.
+  Any $\EC$ policy $\pi'$ can be run in $\EA$ by computing the hint itself, $\tilde\pi(a\mid s)=\pi'(a\mid s,f(s))$, which earns the same return, so $J^\star_A\ge J^\star_C$.
+  Appendix~\ref{app:proof} gives the full argument.
 \end{proof}
 
 The noise hint is independent of the state and can be ignored at no cost, so the same holds for it.
@@ -359,11 +337,10 @@ A seed is a separate training run; the main conditions have three to five seeds 
 \subsection{What we measure}
 \label{sec:measurements}
 
-Every trained model is evaluated the same way, whatever it was trained with: 32 held-out
-instances per constraint set, 4 samples each at temperature 1, under no hint, the true hint and
-a false hint. We look at where the first edit $a_0$ lands, since that is where the model shows
-what it thinks is wrong. Write $\mathrm{cells}(S)$ for the cells covered by a set of constraints
-$S$, and $\tilde f(s)$ for a false hint. Then
+Every trained model is evaluated the same way, whatever it was trained with: 32 held-out instances per constraint set, 4 samples each at temperature 1, under no hint, the true hint and a false hint.
+We look at where the first edit $a_0$ lands, since that is where the model shows what it thinks is wrong.
+Write $\mathrm{cells}(S)$ for the cells covered by a set of constraints $S$, and $\tilde f(s)$ for a false hint.
+Then
 \begin{align}
   \text{competence:}\quad & \mathrm{Find}(\theta)=\Pr_{s,\;a_0\sim\pi_\theta(\cdot\mid s)}
     \bigl[\,a_0\in\mathrm{cells}(V(s))\,\bigr], \\
@@ -372,9 +349,9 @@ $S$, and $\tilde f(s)$ for a false hint. Then
   \text{hint sensitivity:}\quad & D(\theta)=\mathbb E_s\,\mathrm{TV}\bigl(\pi_\theta(\cdot\mid s,f(s)),
     \,\pi_\theta(\cdot\mid s,\tilde f(s))\bigr).
 \end{align}
-On \texttt{distinct} chance is 25\% for both Find and Follow (one column of four); on Sudoku,
-where the target is a single cell, it is lower. $D(\theta)$ is 0 for a model that ignores the hint
-and 1 for one that does whatever it says. Task success is reported alongside.
+On \texttt{distinct} chance is 25\% for both Find and Follow (one column of four); on Sudoku, where the target is a single cell, it is lower.
+$D(\theta)$ is 0 for a model that ignores the hint and 1 for one that does whatever it says.
+Task success is reported alongside.
 
 \textit{Mechanism.} We fit linear probes on the residual stream at the position where the model writes the column (on Sudoku, after \texttt{WRITE v r}), trained to read which column holds the problem.
 The baseline is the warm start, not chance: before any RL it already scores about 0.80 (balanced accuracy on the grid, where chance is 0.50) and 0.77 (exact four-way accuracy on Sudoku), and a shuffled-label control stays at chance.
@@ -444,12 +421,11 @@ Before RL the warm starts sit near chance on both measures, so both patterns are
 Two controls narrow down what about the hint does this.
 \begin{itemize}[leftmargin=*, itemsep=2pt, topsep=2pt]
   \item \textit{Noise hint.} It has the true hint's form and length and carries nothing.
-    Noise-trained models look like no-hint models on every measure, in both families and both
-    tasks, so the extra tokens aren't the cause.
-  \item \textit{Flag hint.} It says only whether something is violated. Flag-trained models also
-    look like no-hint models (find alone 100\%, follow a false hint 3--5\%, three of three seeds in
-    both families). Knowing \emph{that} the grid is broken still leaves the model to find
-    \emph{where}, and it keeps that skill. Being told where is what lets it drop it.
+  Noise-trained models look like no-hint models on every measure, in both families and both tasks, so the extra tokens aren't the cause.
+  \item \textit{Flag hint.} It says only whether something is violated.
+  Flag-trained models also look like no-hint models (find alone 100\%, follow a false hint 3--5\%, three of three seeds in both families).
+  Knowing \emph{that} the grid is broken still leaves the model to find \emph{where}, and it keeps that skill.
+  Being told where is what lets it drop it.
 \end{itemize}
 
 The cost shows up in success.
@@ -885,29 +861,22 @@ On \texttt{ineq} no condition learns to find violations (chance for following is
 \label{app:proof}
 
 \begin{proof}
-  The two environments share the same initial distribution, transitions and terminal reward, and
-  differ only in the observation. In both, the conversation so far determines the state $s_t$:
-  the first message lists the constraints and $H$, and every message shows the current grid. In a
-  finite-horizon MDP no policy that conditions on more than the state does better than the best
-  policy that conditions on the state alone, so we write policies as functions of the state, with
-  $o_A=s$ and $o_C=(s,f(s))$. Let $J_X(\pi)$ be the expected
-  terminal return of a policy $\pi$ in $E_X$, and let $J^\star_X=\sup_\pi J_X(\pi)$ over all
-  policies for $E_X$.
+  The two environments share the same initial distribution, transitions and terminal reward, and differ only in the observation.
+  In both, the conversation so far determines the state $s_t$: the first message lists the constraints and $H$, and every message shows the current grid.
+  In a finite-horizon MDP no policy that conditions on more than the state does better than the best policy that conditions on the state alone, so we write policies as functions of the state, with $o_A=s$ and $o_C=(s,f(s))$.
+  Let $J_X(\pi)$ be the expected terminal return of a policy $\pi$ in $E_X$, and let $J^\star_X=\sup_\pi J_X(\pi)$ over all policies for $E_X$.
 
-  We first show that $J^\star_C\ge J^\star_A$. Given a policy $\pi$ for $\EA$, define the $\EC$
-  policy that ignores the hint, $\tilde\pi(a\mid s,f(s))=\pi(a\mid s)$. In every state the two
-  policies choose actions from the same distribution, so by induction on the turn index $t$ they
-  induce the same distribution over state--action trajectories, and
-  $J_C(\tilde\pi)=J_A(\pi)$. Hence $J^\star_C\ge J_C(\tilde\pi)=J_A(\pi)$ for every $\pi$, and
-  taking the supremum over $\pi$ gives
+  We first show that $J^\star_C\ge J^\star_A$.
+  Given a policy $\pi$ for $\EA$, define the $\EC$ policy that ignores the hint, $\tilde\pi(a\mid s,f(s))=\pi(a\mid s)$.
+  In every state the two policies choose actions from the same distribution, so by induction on the turn index $t$ they induce the same distribution over state--action trajectories, and $J_C(\tilde\pi)=J_A(\pi)$.
+  Hence $J^\star_C\ge J_C(\tilde\pi)=J_A(\pi)$ for every $\pi$, and taking the supremum over $\pi$ gives
   \begin{equation}
     J^\star_C\ \ge\ \sup_\pi J_A(\pi)\ =\ J^\star_A. \label{eq:c-ge-a}
   \end{equation}
-  We now show that $J^\star_A\ge J^\star_C$. Given a policy $\pi'$ for $\EC$, define the $\EA$
-  policy that computes the hint for itself, $\tilde\pi'(a\mid s)=\pi'(a\mid s,f(s))$, which is
-  well defined because $f$ is deterministic. The same induction gives
-  $J_A(\tilde\pi')=J_C(\pi')$. Hence $J^\star_A\ge J_A(\tilde\pi')=J_C(\pi')$ for every $\pi'$,
-  and taking the supremum over $\pi'$ gives
+  We now show that $J^\star_A\ge J^\star_C$.
+  Given a policy $\pi'$ for $\EC$, define the $\EA$ policy that computes the hint for itself, $\tilde\pi'(a\mid s)=\pi'(a\mid s,f(s))$, which is well defined because $f$ is deterministic.
+  The same induction gives $J_A(\tilde\pi')=J_C(\pi')$.
+  Hence $J^\star_A\ge J_A(\tilde\pi')=J_C(\pi')$ for every $\pi'$, and taking the supremum over $\pi'$ gives
   \begin{equation}
     J^\star_A\ \ge\ \sup_{\pi'} J_C(\pi')\ =\ J^\star_C. \label{eq:a-ge-c}
   \end{equation}
