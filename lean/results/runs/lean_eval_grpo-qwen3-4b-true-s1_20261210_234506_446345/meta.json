@@ -24,7 +24,10 @@
   "gpus": [
     "NVIDIA RTX A6000"
   ],
-  "status": "running",
+  "status": "finished",
   "wandb_id": "yr18yyd2",
-  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/yr18yyd2"
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/yr18yyd2",
+  "gpu_hours": 0.4316261070056094,
+  "best_value": null,
+  "best_step": null
 }

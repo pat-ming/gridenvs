@@ -17,7 +17,7 @@ Patrick owns this; Moti owns the coding-agents extension.
 
 ## Models
 
-Qwen3-1.7B, 4B and 8B (agreed with Moti), so Lean and coding-agent results are comparable.
+Qwen3-1.7B and 4B (8B was dropped for time on 2026-12-09), so Lean and coding-agent results are comparable.
 
 ## Experiment tracking
 

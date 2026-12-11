@@ -4,6 +4,72 @@ Newest first. Each entry says what ran, with which settings, what came out, and 
 means. Run directories are in `runs/` (small files copied to `results/runs/`), and everything is
 in W&B: project `fbrl`, team `cse-5100-fall-2026`, groups `lean_*`.
 
+## 2026-12-10 — GRPO results: E_A and E_C, two seeds, 1.7B and 4B
+
+**What ran.** `leanrepair.train_grpo` from the SFT warm starts (see the entry below for the recipe):
+1.7B full fine-tune, 600 steps; 4B LoRA r64, 300 steps (seed 0 on one GPU, seed 1 on two GPUs with
+the same 128 rollouts per step). All eight runs finished without errors. 4B adapters were merged
+into `models/grpo-qwen3-4b-*` with `leanrepair.merge`. Final evaluation: `leanrepair.evaluate` on
+the 356 checked test instances x 8 samples, H = 2, four conditions (W&B group `lean_eval`).
+
+Success = final proof compiles. "On fault" and "follows false line" describe the first edit.
+
+| Size | Model | none | true | counterfactual | noise | on fault (none) | on fault (true) | follows false line | W&B eval |
+|---|---|---|---|---|---|---|---|---|---|
+| 1.7B | warm start | 3.2% | 8.9% | 1.0% | 3.6% | 24.8% | 67.7% | 75.5% | c26pzs7p |
+| 1.7B | E_A (no feedback), seed 0 | 18.6% | 27.2% | 12.6% | 15.8% | 42.6% | 76.2% | 56.0% | nmdu1lnb |
+| 1.7B | E_A (no feedback), seed 1 | 18.0% | 26.8% | 10.6% | 15.2% | 40.8% | 77.4% | 64.2% | cbh2w8mk |
+| 1.7B | E_C (Lean's error), seed 0 | 14.9% | 33.8% | 2.9% | 14.7% | 31.9% | 80.2% | 93.9% | rkbagjug |
+| 1.7B | E_C (Lean's error), seed 1 | 14.3% | 34.3% | 3.1% | 15.1% | 28.0% | 79.5% | 93.6% | a3v14q6x |
+| 4B | warm start | 3.9% | 8.1% | 2.3% | 3.5% | 27.0% | 67.7% | 62.9% | bndp26s2 |
+| 4B | E_A (no feedback), seed 0 | 25.8% | 33.5% | 18.7% | 26.1% | 53.1% | 83.2% | 47.8% | cuh0glik |
+| 4B | E_A (no feedback), seed 1 | 27.7% | 33.8% | 23.0% | 27.1% | 55.8% | 83.8% | 43.4% | sj3ov4xf |
+| 4B | E_C (Lean's error), seed 0 | 21.5% | 35.7% | 14.5% | 25.6% | 46.8% | 83.7% | 61.0% | hemwjy78 |
+| 4B | E_C (Lean's error), seed 1 | 22.0% | 35.7% | 8.0% | 23.7% | 45.5% | 84.5% | 78.0% | yr18yyd2 |
+
+Success by error type, shown as none / true (tme = tactic mutation, thme = line rewrite, lme = wrong lemma name):
+
+| Size | Model | tme | thme | lme |
+|---|---|---|---|---|
+| 1.7B | warm start | 7.1% / 19.6% | 3.1% / 8.6% | 0.3% / 0.3% |
+| 1.7B | E_A (no feedback), seed 0 | 61.6% / 61.9% | 14.6% / 25.9% | 0.8% / 1.1% |
+| 1.7B | E_A (no feedback), seed 1 | 58.2% / 64.5% | 14.2% / 24.9% | 1.6% / 1.6% |
+| 1.7B | E_C (Lean's error), seed 0 | 33.5% / 63.4% | 14.3% / 34.8% | 0.3% / 0.0% |
+| 1.7B | E_C (Lean's error), seed 1 | 34.4% / 67.3% | 13.5% / 34.7% | 0.0% / 0.0% |
+| 4B | warm start | 6.8% / 13.1% | 3.9% / 8.6% | 0.5% / 0.5% |
+| 4B | E_A (no feedback), seed 0 | 38.6% / 49.4% | 28.1% / 36.5% | 0.3% / 0.5% |
+| 4B | E_A (no feedback), seed 1 | 39.5% / 47.7% | 30.5% / 37.2% | 0.5% / 0.8% |
+| 4B | E_C (Lean's error), seed 0 | 26.1% / 51.4% | 24.3% / 39.0% | 0.3% / 1.6% |
+| 4B | E_C (Lean's error), seed 1 | 34.9% / 58.5% | 23.5% / 38.0% | 0.5% / 0.5% |
+
+GRPO training runs (W&B group `lean_grpo`):
+
+| Size | Arm | Seed | W&B run |
+|---|---|---|---|
+| 1.7B | none | 0 | zizbrc0n |
+| 1.7B | none | 1 | giugmhfn |
+| 1.7B | true | 0 | 7x9gwvnw |
+| 1.7B | true | 1 | 3eb3mry3 |
+| 4B | none | 0 | txkuq64m |
+| 4B | none | 1 | qi6h65us |
+| 4B | true | 0 | uikt94ps |
+| 4B | true | 1 | y7j26wbl |
+
+**What it means.**
+- 1.7B reproduces the grid's reliance result in both seeds: E_C follows a false line 94% of the
+  time and falls to about 3% success under one; E_A keeps 11-13%. E_C also localises worse alone
+  (first edit on the fault 28-32% without feedback, against 41-43% for E_A).
+- 4B E_C is less reliant than 1.7B E_C but the seeds differ: seed 0 follows a false line 61% and
+  keeps 14.5% success under one; seed 1 follows 78% and keeps 8.0%. Both localise without feedback
+  about as well as each other (46-47%), below 4B E_A (53-56%).
+- Training with the error helps when it is shown (1.7B: 34% against 27%; 4B: 36% against 34%) and
+  costs 4-6 points when it is absent.
+- Wrong-lemma-name instances are almost never repaired by any model (at most 1.6%), so headline
+  success depends on the error-type mix.
+- Size comparison is confounded: 4B used LoRA, a one-epoch warm start and 300 steps; 1.7B used
+  full fine-tuning, a three-epoch warm start and 600 steps.
+- Not done yet: probes for the faulty line at the edit-decision token.
+
 ## 2026-12-09 — SFT warm starts, gate, GRPO launch
 
 **What ran.** `leanrepair.train_sft` from the `-Base` checkpoints on 4,000 reference fixes
