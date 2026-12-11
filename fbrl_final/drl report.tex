@@ -84,20 +84,18 @@ Mechanistic Effects of Feedback and Verification in RL Post-Training}
 \section{Introduction}
 \label{sec:intro}
 
-Language-model agents are increasingly post-trained with reinforcement learning against
-verifiers (test suites, compilers, proof checkers). In multi-turn settings the verifier does more
-than score the final answer: between attempts it tells the agent where the current one fails,
-and the agent acts on that. A good deal of these agents' usefulness comes from this loop. It also
-means they learn in an environment that points at the bug for them.
+Language-model agents are increasingly post-trained with reinforcement learning against verifiers (test suites, compilers, proof checkers).
+In multi-turn settings the verifier does more than score the final answer: between attempts it tells the agent where the current one fails, and the agent acts on that.
+A good deal of these agents' usefulness comes from this loop.
+It also means they learn in an environment that points at the bug for them.
 
-We wanted to know what that does to the agent's own sense of what is wrong. Repairing code or a
-proof takes two things: reading the state to see what is broken, and acting on it. A verifier's
-report covers the first (a failing test or a compiler error is a function of the attempt the
-agent just wrote), so an agent trained with it can keep doing that reading itself and treat the
-report as confirmation, or stop and let the report do it. Both earn the same reward. They come
-apart in two situations. When the verifier is missing, an agent that has stopped reading the state
-has nothing to go on. When the verifier is wrong, an agent that still reads it can notice that
-what it is told doesn't match what it sees, and one that doesn't will follow the error.
+We wanted to know what that does to the agent's own sense of what is wrong.
+Repairing code or a proof takes two things: reading the state to see what is broken, and acting on it.
+A verifier's report covers the first (a failing test or a compiler error is a function of the attempt the agent just wrote), so an agent trained with it can keep doing that reading itself and treat the report as confirmation, or stop and let the report do it.
+Both earn the same reward.
+They come apart in two situations.
+When the verifier is missing, an agent that has stopped reading the state has nothing to go on.
+When the verifier is wrong, an agent that still reads it can notice that what it is told doesn't match what it sees, and one that doesn't will follow the error.
 
 Neither situation is rare. Many tasks have no verifier at all, and the ones that do have
 imperfect ones: tests are flaky or incomplete, and on the Lean proofs in
@@ -204,35 +202,25 @@ and stopped exploring. On Lean, the reliance appears again and the hidden compet
 \label{sec:related}
 
 The closest evidence is about models relying on external feedback once they have it.
-\citet{gehring2024rlef} show that code models trained with RL on execution feedback use it,
-since random feedback makes their repairs worse, and \citet{wang2026april} train models to
-repair Lean proofs from compiler errors. On the failure side, models accept a faulty tool's
-output \citep{sun2024tools}, and self-correction without an external signal doesn't help
-\citep{huang2024selfcorrect,stechly2025selfverification}. These studies measure the dependence
-at test time. We vary whether the feedback is present during training, with the achievable
-return held fixed.
+\citet{gehring2024rlef} show that code models trained with RL on execution feedback use it, since random feedback makes their repairs worse, and \citet{wang2026april} train models to repair Lean proofs from compiler errors.
+On the failure side, models accept a faulty tool's output \citep{sun2024tools}, and self-correction without an external signal doesn't help \citep{huang2024selfcorrect,stechly2025selfverification}.
+These studies measure the dependence at test time.
+We vary whether the feedback is present during training, with the achievable return held fixed.
 
-A second line asks whether a model can take over a tool's job. \citet{xu2026tinr} train models to
-carry out a tool's computation in their own reasoning, and \citet{li2025adaptive} and
-\citet{paglieri2025plan} study when a model should call a tool or plan. Both assume the model is
-choosing between doing the computation and asking for it. We look at the step before: when the
-environment hands over the answer every time, does training build the internal version at all?
+A second line asks whether a model can take over a tool's job.
+\citet{xu2026tinr} train models to carry out a tool's computation in their own reasoning, and \citet{li2025adaptive} and \citet{paglieri2025plan} study when a model should call a tool or plan.
+Both assume the model is choosing between doing the computation and asking for it.
+We look at the step before: when the environment hands over the answer every time, does training build the internal version at all?
 
-A third line shows that reward doesn't pin down the reasoning behind it. Outcome rewards don't
-guarantee that a model's reasoning is verifiable or causally important \citep{yu2026outcome},
-agents trained on trajectories often learn a task's interface rather than its semantics
-\citep{gu2026trajectory}, and both are forms of shortcut learning \citep{geirhos2020shortcut}.
-\citet{shi2026generalize} study why RL generalizes at the level of features, and
-\citet{mousavi2026barrier} show that what policy gradients can reach depends heavily on the base
-model. Our setting is a clean case: the reward can't distinguish a model that reads the state
-from one that reads the hint, so whatever separates them comes from training dynamics.
+A third line shows that reward doesn't pin down the reasoning behind it.
+Outcome rewards don't guarantee that a model's reasoning is verifiable or causally important \citep{yu2026outcome}, agents trained on trajectories often learn a task's interface rather than its semantics \citep{gu2026trajectory}, and both are forms of shortcut learning \citep{geirhos2020shortcut}.
+\citet{shi2026generalize} study why RL generalizes at the level of features, and \citet{mousavi2026barrier} show that what policy gradients can reach depends heavily on the base model.
+Our setting is a clean case: the reward can't distinguish a model that reads the state from one that reads the hint, so whatever separates them comes from training dynamics.
 
-Finally, telling what a network computes from what it uses needs more than a readout. A linear
-probe \citep{alain2016probes} shows that information is decodable, not that it is used, and
-\citet{geiger2025causal} argue that a claim about mechanism needs an intervention.
-\citet{gurnee2026workspace} introduce the Jacobian lens, which reads the residual stream as
-words the model could report. We use probes for what is there, the lens for whether it is in a
-reportable form, and patching and weight transplants for which parts cause the behavior.
+Finally, telling what a network computes from what it uses needs more than a readout.
+A linear probe \citep{alain2016probes} shows that information is decodable, not that it is used, and \citet{geiger2025causal} argue that a claim about mechanism needs an intervention.
+\citet{gurnee2026workspace} introduce the Jacobian lens, which reads the residual stream as words the model could report.
+We use probes for what is there, the lens for whether it is in a reportable form, and patching and weight transplants for which parts cause the behavior.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Method}
@@ -241,9 +229,8 @@ reportable form, and patching and weight transplants for which parts cause the b
 \subsection{The task}
 \label{sec:preliminaries}
 
-Each episode is a short finite-horizon MDP over a $4\times4$ grid of digits. The model sees the
-constraints once, then the grid after every edit, and has a fixed number of edits to make every
-constraint hold (Figure~\ref{fig:observation}).
+Each episode is a short finite-horizon MDP over a $4\times4$ grid of digits.
+The model sees the constraints once, then the grid after every edit, and has a fixed number of edits to make every constraint hold (Figure~\ref{fig:observation}).
 
 \newsavebox{\obsbox}
 \begin{lrbox}{\obsbox}\begin{minipage}{0.33\linewidth}\scriptsize
@@ -286,10 +273,10 @@ violated: {1}
   \label{fig:observation}
 \end{figure}
 
-We use two constraint sets. In \texttt{distinct} every column must hold four different values
-($K=4$), so one changed cell breaks exactly one column. In \texttt{ineq} six pairwise
-inequalities between cells must hold ($K=6$). Every episode starts broken and can be solved in
-$m$ edits, and evaluation uses instances that training never sees.
+We use two constraint sets.
+In \texttt{distinct} every column must hold four different values ($K=4$), so one changed cell breaks exactly one column.
+In \texttt{ineq} six pairwise inequalities between cells must hold ($K=6$).
+Every episode starts broken and can be solved in $m$ edits, and evaluation uses instances that training never sees.
 
 The quantity the study turns on is the diagnostic, the set of violated constraints,
 \begin{equation}
@@ -300,18 +287,16 @@ principle work out from the grid. The policy conditions on the whole conversatio
 $\pi(a_t\mid o_{0:t},a_{0:t-1})$, where each observation $o_t$ is the grid as text followed, in
 some conditions, by a line derived from $f$.
 
-\textit{Sudoku.} The second task is $4\times4$ Sudoku with $2\times2$ boxes. Its twelve
-constraints are the rows, columns and boxes, a wrong cell breaks the three that contain it, and
-the model replies \texttt{WRITE v r c}. The hint lists the violated units, and a false hint lists
-the units a wrong cell elsewhere would break. We train on one wrong cell ($m=1$). It is the harder
-task for the same model, since the policy has to find the one cell where three units meet rather
-than a column.
+\textit{Sudoku.} The second task is $4\times4$ Sudoku with $2\times2$ boxes.
+Its twelve constraints are the rows, columns and boxes, a wrong cell breaks the three that contain it, and the model replies \texttt{WRITE v r c}.
+The hint lists the violated units, and a false hint lists the units a wrong cell elsewhere would break.
+We train on one wrong cell ($m=1$).
+It is the harder task for the same model, since the policy has to find the one cell where three units meet rather than a column.
 
 \subsection{Feedback conditions}
 \label{sec:conditions}
 
-The conditions differ only in the line that follows the grid (Table~\ref{tab:conditions});
-initial states, actions, transitions, horizon and reward are shared.
+The conditions differ only in the line that follows the grid (Table~\ref{tab:conditions}); initial states, actions, transitions, horizon and reward are shared.
 
 \begin{table}[h]
   \centering
@@ -334,11 +319,10 @@ initial states, actions, transitions, horizon and reward are shared.
   \end{tabular}
 \end{table}
 
-The no-hint, true-hint and noise-hint conditions are the main comparison. The noise hint keeps
-the true hint's tokens and removes its content, so a difference between the true and noise hints
-comes from what the hint says. The flag hint and the unreliable hints ($p\in\{0.95,0.8,0.5\}$)
-ask how much the hint has to say, and how often it has to be right, before it changes what the
-model learns. None of them can raise the best achievable return:
+The no-hint, true-hint and noise-hint conditions are the main comparison.
+The noise hint keeps the true hint's tokens and removes its content, so a difference between the true and noise hints comes from what the hint says.
+The flag hint and the unreliable hints ($p\in\{0.95,0.8,0.5\}$) ask how much the hint has to say, and how often it has to be right, before it changes what the model learns.
+None of them can raise the best achievable return:
 
 \begin{proposition}[Redundant hint]
   \label{prop:redundant}
@@ -353,32 +337,24 @@ model learns. None of them can raise the best achievable return:
   $J^\star_A\ge J^\star_C$. Appendix~\ref{app:proof} gives the full argument.
 \end{proof}
 
-The noise hint is independent of the state and can be ignored at no cost, so the same holds for
-it. The proposition is about what is achievable. It says nothing about what a finite model,
-trained for a finite number of steps, will learn to compute, and that gap is what we measure.
+The noise hint is independent of the state and can be ignored at no cost, so the same holds for it.
+The proposition is about what is achievable.
+It says nothing about what a finite model, trained for a finite number of steps, will learn to compute, and that gap is what we measure.
 
 \subsection{Models and training}
 \label{sec:training}
 
-\textit{Models.} The main model is Qwen3-1.7B-Base \citep{yang2025qwen3}, and SmolLM3-3B
-\citep{smollm3} is a second family. The question only applies to a model that can learn to find
-the problem, and three others couldn't: Qwen3-0.6B learned it in 1 of 22 runs, SmolLM2-1.7B in
-none, and Qwen3-4B, which only fit next to the rollout engine with LoRA, stayed at chance without
-the hint for 1{,}200 steps (with the hint it learned to follow it).
+\textit{Models.} The main model is Qwen3-1.7B-Base \citep{yang2025qwen3}, and SmolLM3-3B \citep{smollm3} is a second family.
+The question only applies to a model that can learn to find the problem, and three others couldn't: Qwen3-0.6B learned it in 1 of 22 runs, SmolLM2-1.7B in none, and Qwen3-4B, which only fit next to the rollout engine with LoRA, stayed at chance without the hint for 1{,}200 steps (with the hint it learned to follow it).
 
-\textit{Warm start.} A short supervised fine-tune on 4{,}000 scripted episodes, with the
-conditions spread evenly and a quarter of the demonstrations solved by an oracle, teaches the
-reply format. Afterwards the model parses and stops correctly but solves only about 8\% of grid
-instances, which leaves GRPO groups with mixed outcomes to learn from. Sudoku gets its own warm
-start made the same way, which solves 1--3\% of boards.
+\textit{Warm start.} A short supervised fine-tune on 4{,}000 scripted episodes, with the conditions spread evenly and a quarter of the demonstrations solved by an oracle, teaches the reply format.
+Afterwards the model parses and stops correctly but solves only about 8\% of grid instances, which leaves GRPO groups with mixed outcomes to learn from.
+Sudoku gets its own warm start made the same way, which solves 1--3\% of boards.
 
-\textit{GRPO.} Each policy is the warm start trained with GRPO \citep{shao2024deepseekmath} in one
-condition. GRPO suits a sparse terminal reward: it uses the other samples for the same prompt as
-the baseline, so it learns from any prompt whose samples have mixed outcomes and needs no value
-network. We use TRL \citep{trl_grpo} with full fine-tuning in bf16 for 600 steps, learning rate
-$10^{-5}$, 16 prompts with 8 samples each per step, replies capped at 32 tokens, and a KL penalty
-of $\beta=0.04$ to the warm start. A seed is a separate training run; the main conditions have
-three to five seeds (Appendix~\ref{app:extra}, Table~\ref{tab:seeds}).
+\textit{GRPO.} Each policy is the warm start trained with GRPO \citep{shao2024deepseekmath} in one condition.
+GRPO suits a sparse terminal reward: it uses the other samples for the same prompt as the baseline, so it learns from any prompt whose samples have mixed outcomes and needs no value network.
+We use TRL \citep{trl_grpo} with full fine-tuning in bf16 for 600 steps, learning rate $10^{-5}$, 16 prompts with 8 samples each per step, replies capped at 32 tokens, and a KL penalty of $\beta=0.04$ to the warm start.
+A seed is a separate training run; the main conditions have three to five seeds (Appendix~\ref{app:extra}, Table~\ref{tab:seeds}).
 
 \subsection{What we measure}
 \label{sec:measurements}
@@ -400,28 +376,20 @@ On \texttt{distinct} chance is 25\% for both Find and Follow (one column of four
 where the target is a single cell, it is lower. $D(\theta)$ is 0 for a model that ignores the hint
 and 1 for one that does whatever it says. Task success is reported alongside.
 
-\textit{Mechanism.} We fit linear probes on the residual stream at the position where the model
-writes the column (on Sudoku, after \texttt{WRITE v r}), trained to read which column holds the
-problem. The baseline is the warm start, not chance: before any RL it already scores about 0.80
-(balanced accuracy on the grid, where chance is 0.50) and 0.77 (exact four-way accuracy on
-Sudoku), and a shuffled-label control stays at chance. Probes show what is decodable, not what
-is used, so we add two interventions. \emph{Activation patching} \citep{zhang2024patching} runs
-the false-hint prompt with one activation copied from the true-hint run of the same state.
-\emph{Splicing} copies weights from a model retrained without the hint back into the true-hint
-model it started from, to see which layers carry the change.
+\textit{Mechanism.} We fit linear probes on the residual stream at the position where the model writes the column (on Sudoku, after \texttt{WRITE v r}), trained to read which column holds the problem.
+The baseline is the warm start, not chance: before any RL it already scores about 0.80 (balanced accuracy on the grid, where chance is 0.50) and 0.77 (exact four-way accuracy on Sudoku), and a shuffled-label control stays at chance.
+Probes show what is decodable, not what is used, so we add two interventions.
+\emph{Activation patching} \citep{zhang2024patching} runs the false-hint prompt with one activation copied from the true-hint run of the same state.
+\emph{Splicing} copies weights from a model retrained without the hint back into the true-hint model it started from, to see which layers carry the change.
 
-\textit{Statistics.} Numbers are means over seeds with 95\% bootstrap intervals, and figures
-show every seed. With three to five seeds the intervals are wide, and where seeds split we count
-them instead.
+\textit{Statistics.} Numbers are means over seeds with 95\% bootstrap intervals, and figures show every seed.
+With three to five seeds the intervals are wide, and where seeds split we count them instead.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Results}
 \label{sec:results}
 
-We take the questions in order: competence and reliance (Section~\ref{sec:reliance}), how
-reliable the hint has to be (Section~\ref{sec:reliability}), whether the ability is still inside
-(Section~\ref{sec:mechanism}), and what happens when the hint is removed
-(Section~\ref{sec:recovery}).
+We take the questions in order: competence and reliance (Section~\ref{sec:reliance}), how reliable the hint has to be (Section~\ref{sec:reliability}), whether the ability is still inside (Section~\ref{sec:mechanism}), and what happens when the hint is removed (Section~\ref{sec:recovery}).
 
 \subsection{A true hint costs competence and builds reliance}
 \label{sec:reliance}
@@ -437,10 +405,9 @@ reliable the hint has to be (Section~\ref{sec:reliability}), whether the ability
   \label{fig:behaviour}
 \end{figure}
 
-Figure~\ref{fig:behaviour} is the main result, and it looks the same in all three panels. Models
-trained with no hint learn to find the problem and ignore a false hint. Models trained with the
-true hint do neither: they find it alone 41\% (Qwen) and 38\% (SmolLM3) of the time on the grid
-and 9\% on Sudoku, and follow a false hint on 99--100\% of states (Table~\ref{tab:behavior}).
+Figure~\ref{fig:behaviour} is the main result, and it looks the same in all three panels.
+Models trained with no hint learn to find the problem and ignore a false hint.
+Models trained with the true hint do neither: they find it alone 41\% (Qwen) and 38\% (SmolLM3) of the time on the grid and 9\% on Sudoku, and follow a false hint on 99--100\% of states (Table~\ref{tab:behavior}).
 Before RL the warm starts sit near chance on both measures, so both patterns are learned.
 
 \newcommand{\ci}[1]{{\scriptsize\color{inkgray}#1}}
@@ -485,17 +452,16 @@ Two controls narrow down what about the hint does this.
     \emph{where}, and it keeps that skill. Being told where is what lets it drop it.
 \end{itemize}
 
-The cost shows up in success. With the true hint shown, the Qwen true-hint models solve 76\% of
-instances (53--98\% by seed), with no hint 29\%, and under a false hint none. The other models
-solve 93--99\% in every condition. So even with the hint not every true-hint seed reaches the
-optimum the conditions share.
+The cost shows up in success.
+With the true hint shown, the Qwen true-hint models solve 76\% of instances (53--98\% by seed), with no hint 29\%, and under a false hint none.
+The other models solve 93--99\% in every condition.
+So even with the hint not every true-hint seed reaches the optimum the conditions share.
 
 \subsection{How reliable does the hint have to be?}
 \label{sec:reliability}
 
-If reliance were a sensible response to a reliable hint, it should fade as the hint gets less
-reliable. We trained with hints that are right 95\%, 80\% or 50\% of the time (otherwise a false
-hint) and looked at each seed.
+If reliance were a sensible response to a reliable hint, it should fade as the hint gets less reliable.
+We trained with hints that are right 95\%, 80\% or 50\% of the time (otherwise a false hint) and looked at each seed.
 
 \begin{figure}[t]
   \centering
@@ -506,14 +472,12 @@ hint) and looked at each seed.
   \label{fig:reliability}
 \end{figure}
 
-It doesn't fade gradually (Figure~\ref{fig:reliability}). A hint that is wrong one time in twenty
-is followed exactly like a perfect one in both families. At 80\%, Qwen follows on all five seeds
-and SmolLM3 on two of five; at 50\%, two of five follow in each family, and on Sudoku neither of
-two seeds at 50\% follows while both at 80\% do. Wherever the outcome varies, it varies by seed,
-and each seed lands near an extreme. We read this as two stable solutions with little between
-them: once a model has stopped reading the grid, an occasional wrong hint only costs some reward,
-and it has nothing to fall back on to do better. A verifier that is right 80\% of the time can
-produce a model that never questions it.
+It doesn't fade gradually (Figure~\ref{fig:reliability}).
+A hint that is wrong one time in twenty is followed exactly like a perfect one in both families.
+At 80\%, Qwen follows on all five seeds and SmolLM3 on two of five; at 50\%, two of five follow in each family, and on Sudoku neither of two seeds at 50\% follows while both at 80\% do.
+Wherever the outcome varies, it varies by seed, and each seed lands near an extreme.
+We read this as two stable solutions with little between them: once a model has stopped reading the grid, an occasional wrong hint only costs some reward, and it has nothing to fall back on to do better.
+A verifier that is right 80\% of the time can produce a model that never questions it.
 
 \subsection{The ability is still there, unused}
 \label{sec:mechanism}
@@ -527,33 +491,26 @@ produce a model that never questions it.
   \label{fig:probe}
 \end{figure}
 
-A model that edits the hinted column even when the grid plainly contradicts it looks like it
-can't read the grid. The probes say otherwise (Figure~\ref{fig:probe}). Under a false hint, a
-probe at the position where the model writes its column decodes the truly broken column with
-balanced accuracy 0.84--0.99 across the five Qwen true-hint seeds, against 0.80 for the warm
-start, while the policy puts 0--1\% of its first edits there. By the stricter exact-match score,
-three seeds carry a clear reading (0.83--0.96, warm start 0.51) and two a weak one (about 0.6).
-On Sudoku all five true-hint seeds decode the wrong cell's column at 0.81--0.86 under the false
-hint (warm start 0.77) and put 0--4\% of their probability on it.
+A model that edits the hinted column even when the grid plainly contradicts it looks like it can't read the grid.
+The probes say otherwise (Figure~\ref{fig:probe}).
+Under a false hint, a probe at the position where the model writes its column decodes the truly broken column with balanced accuracy 0.84--0.99 across the five Qwen true-hint seeds, against 0.80 for the warm start, while the policy puts 0--1\% of its first edits there.
+By the stricter exact-match score, three seeds carry a clear reading (0.83--0.96, warm start 0.51) and two a weak one (about 0.6).
+On Sudoku all five true-hint seeds decode the wrong cell's column at 0.81--0.86 under the false hint (warm start 0.77) and put 0--4\% of their probability on it.
 
 So the true-hint models have mostly not lost the reading; they have learned not to act on it.
-Because the warm start already carries much of the signal, RL with the hint mostly teaches the
-model to stop using a reading it had, rather than to build one and switch it off. The effect is
-not uniform: on Sudoku the true-hint models decode less than the no-hint and noise models
-(0.81--0.86 against 0.89--1.00), and in SmolLM3 only one of three true-hint seeds is clearly above
-its warm start (0.98, 0.85 and 0.78 against 0.82).
+Because the warm start already carries much of the signal, RL with the hint mostly teaches the model to stop using a reading it had, rather than to build one and switch it off.
+The effect is not uniform: on Sudoku the true-hint models decode less than the no-hint and noise models (0.81--0.86 against 0.89--1.00), and in SmolLM3 only one of three true-hint seeds is clearly above its warm start (0.98, 0.85 and 0.78 against 0.82).
 
-Activation patching shows where the hint takes over. On the grid, patching the hint token
-restores 92\% of the true-hint behavior at layer 16, then 77\%, 48\% and 11\% at layers 17, 18 and
-20: the hint stays at its own token until about layer 16 and moves to where the answer is written
-over layers 17--21. Sudoku shows the same handoff a layer or two later in both seeds we patched.
+Activation patching shows where the hint takes over.
+On the grid, patching the hint token restores 92\% of the true-hint behavior at layer 16, then 77\%, 48\% and 11\% at layers 17, 18 and 20: the hint stays at its own token until about layer 16 and moves to where the answer is written over layers 17--21.
+Sudoku shows the same handoff a layer or two later in both seeds we patched.
 (The Jacobian lens did not surface the hidden reading; Appendix~\ref{app:lens}.)
 
 \subsection{Taking the hint away}
 \label{sec:recovery}
 
-If the ability is still there, training without the hint should bring it back faster than
-learning from scratch. We continued each true-hint model with no hint, at the same settings.
+If the ability is still there, training without the hint should bring it back faster than learning from scratch.
+We continued each true-hint model with no hint, at the same settings.
 
 \begin{figure}[t]
   \centering
@@ -566,13 +523,11 @@ learning from scratch. We continued each true-hint model with no hint, at the sa
   \label{fig:recovery}
 \end{figure}
 
-On the grid it does (Figure~\ref{fig:recovery}). The Qwen true-hint models reach 80\% finding
-alone within 25--150 steps, against 175--425 for the warm start, and the seeds whose no-hint probe
-was strongest (0.95--0.99) recover fastest (25--50 steps; Appendix~\ref{app:recovery}). Splicing
-localizes the change: copying the retrained model's layers 0--16 into the true-hint model restores
-almost all of the recovery, and layers 17--27 almost none (Table~\ref{tab:splice}). Neither
-attention nor MLPs alone is enough. The change that turns the reading back on sits upstream of
-where patching shows the hint being read in.
+On the grid it does (Figure~\ref{fig:recovery}).
+The Qwen true-hint models reach 80\% finding alone within 25--150 steps, against 175--425 for the warm start, and the seeds whose no-hint probe was strongest (0.95--0.99) recover fastest (25--50 steps; Appendix~\ref{app:recovery}).
+Splicing localizes the change: copying the retrained model's layers 0--16 into the true-hint model restores almost all of the recovery, and layers 17--27 almost none (Table~\ref{tab:splice}).
+Neither attention nor MLPs alone is enough.
+The change that turns the reading back on sits upstream of where patching shows the hint being read in.
 
 \begin{table}[h]
   \centering
@@ -598,33 +553,26 @@ where patching shows the hint being read in.
   \end{tabular}
 \end{table}
 
-Reliance does not come back down as easily. After recovery the grid models still follow a false
-hint about 75\% of the time (from 99\%), and even with every layer spliced in, about 60\%.
+Reliance does not come back down as easily.
+After recovery the grid models still follow a false hint about 75\% of the time (from 99\%), and even with every layer spliced in, about 60\%.
 Removing the hint restores competence much faster than it removes the reliance.
 
-On Sudoku competence doesn't come back, because the models have stopped exploring. After 600
-no-hint steps the four true-hint seeds we continued find the wrong cell 16\% of the time (from
-10\%), while the warm start reaches 82\% in the same budget. Their no-hint rollouts have collapsed
-onto one default edit: two of the seeds write to cell $(2,0)$ in every rollout. When every sample
-in a GRPO group does the same thing, they all get the same reward, the group-relative advantage is
-zero, and there is no gradient. Sampling at temperature 1.5 doesn't spread them out (the two
-collapsed seeds still put 100\% on that cell). The probes still read the column, so the ability
-isn't gone, but on a harder task a model trained with the hint can't train its way back.
+On Sudoku competence doesn't come back, because the models have stopped exploring.
+After 600 no-hint steps the four true-hint seeds we continued find the wrong cell 16\% of the time (from 10\%), while the warm start reaches 82\% in the same budget.
+Their no-hint rollouts have collapsed onto one default edit: two of the seeds write to cell $(2,0)$ in every rollout.
+When every sample in a GRPO group does the same thing, they all get the same reward, the group-relative advantage is zero, and there is no gradient.
+Sampling at temperature 1.5 doesn't spread them out (the two collapsed seeds still put 100\% on that cell).
+The probes still read the column, so the ability isn't gone, but on a harder task a model trained with the hint can't train its way back.
 
-\textit{Difficulty.} Harder instances move competence and reliance differently
-(Appendix~\ref{app:extra}, Table~\ref{tab:difficulty}). On \texttt{ineq}, which no condition learns
-to solve, Qwen's true-hint models still follow a false hint on every state, against 36--40\% for
-its no-hint and noise models, so reliance forms even where competence was never learnable.
+\textit{Difficulty.} Harder instances move competence and reliance differently (Appendix~\ref{app:extra}, Table~\ref{tab:difficulty}).
+On \texttt{ineq}, which no condition learns to solve, Qwen's true-hint models still follow a false hint on every state, against 36--40\% for its no-hint and noise models, so reliance forms even where competence was never learnable.
 
 \section{Extension to Lean proof repair}
 \label{sec:lean}
 
-The grid is built so that the hint is exact, cheap to compute and always right. To see what
-survives when it is none of these, we repeated the study on Lean proof repair: the model fixes
-a proof with one faulty line, and the hint is the compiler's own error message, which names the
-faulty line in only about two thirds of instances (setup and results in
-Appendix~\ref{sec:extensions}). On Qwen3-1.7B, with means $\pm$ half a 95\% bootstrap interval
-over test instances:
+The grid is built so that the hint is exact, cheap to compute and always right.
+To see what survives when it is none of these, we repeated the study on Lean proof repair: the model fixes a proof with one faulty line, and the hint is the compiler's own error message, which names the faulty line in only about two thirds of instances (setup and results in Appendix~\ref{sec:extensions}).
+On Qwen3-1.7B, with means $\pm$ half a 95\% bootstrap interval over test instances:
 
 \begin{table}[h]
   \centering
@@ -642,53 +590,40 @@ over test instances:
   \end{tabular}
 \end{table}
 
-Reliance transfers, and competence drops with it. The hidden reading does not: a probe for the
-faulty line is no higher in error-trained models than in the warm start at 1.7B, and at 4B it
-rises in both conditions and tracks behavior. Reliance appears in both settings, while an unused
-internal reading appears only where the task forces the model to compute it. We state that as a
-hypothesis; two tasks are not enough to establish it.
+Reliance transfers, and competence drops with it.
+The hidden reading does not: a probe for the faulty line is no higher in error-trained models than in the warm start at 1.7B, and at 4B it rises in both conditions and tracks behavior.
+Reliance appears in both settings, while an unused internal reading appears only where the task forces the model to compute it.
+We state that as a hypothesis; two tasks are not enough to establish it.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Limitations and negative results}
 \label{sec:limitations}
 
-\textit{Scope.} The main setting is a toy task with small models, chosen so that the hint is
-exactly redundant and every variable can be controlled. We don't know how the effect scales, and
-the larger model we tried could not be tested: Qwen3-4B only fit with LoRA, and with LoRA it never
-learned the task without the hint, so the size comparison isn't possible with this recipe.
+\textit{Scope.} The main setting is a toy task with small models, chosen so that the hint is exactly redundant and every variable can be controlled.
+We don't know how the effect scales, and the larger model we tried could not be tested: Qwen3-4B only fit with LoRA, and with LoRA it never learned the task without the hint, so the size comparison isn't possible with this recipe.
 Qwen3-0.6B and SmolLM2-1.7B never learned the task either, so they give no evidence either way.
 
-\textit{Seeds.} Each condition has three to five seeds (SmolLM3's noise hint one, Sudoku's
-unreliable hints two), on 32 evaluation instances with 4 samples each. True-hint seeds vary
-widely (finding alone ranges 28--66\% on Qwen), so the intervals are wide, and the unreliable-hint
-results are counts of seeds rather than estimates.
+\textit{Seeds.} Each condition has three to five seeds (SmolLM3's noise hint one, Sudoku's unreliable hints two), on 32 evaluation instances with 4 samples each.
+True-hint seeds vary widely (finding alone ranges 28--66\% on Qwen), so the intervals are wide, and the unreliable-hint results are counts of seeds rather than estimates.
 
-\textit{Mechanism.} Probes show what is decodable, not what is used, and the warm start already
-scores well above chance (0.80 on the grid, 0.77 on Sudoku). The probe is clearly above that
-baseline in three of five Qwen true-hint seeds by exact match and one of three SmolLM3 seeds, so
-``still there, unused'' describes the typical seed, not every one. Our causal evidence is
-continued training, patching, and splicing on two seeds. The Jacobian lens, which we hoped would
-show the hidden reading in a reportable form, didn't (Appendix~\ref{app:lens}).
+\textit{Mechanism.} Probes show what is decodable, not what is used, and the warm start already scores well above chance (0.80 on the grid, 0.77 on Sudoku).
+The probe is clearly above that baseline in three of five Qwen true-hint seeds by exact match and one of three SmolLM3 seeds, so ``still there, unused'' describes the typical seed, not every one.
+Our causal evidence is continued training, patching, and splicing on two seeds.
+The Jacobian lens, which we hoped would show the hidden reading in a reportable form, didn't (Appendix~\ref{app:lens}).
 
-\textit{Lean.} The extension has two seeds per condition, trains only with and without the
-error, and uses a different recipe at 4B, so its two sizes are not directly comparable
-(Appendix~\ref{app:lean-limits}).
+\textit{Lean.} The extension has two seeds per condition, trains only with and without the error, and uses a different recipe at 4B, so its two sizes are not directly comparable (Appendix~\ref{app:lean-limits}).
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-When a verifier's report is something the model could compute itself, outcome reward can't tell a
-model that reads the state from one that reads the report, and in our experiments training picks
-the second. Two practical points follow. Evaluating a verifier-trained model without its verifier
-understates what it knows, since the reading is often still inside. And removing the verifier
-doesn't make the model independent of it: competence can come back while the reliance stays, and
-on a harder task even competence may not come back, because the model has stopped exploring.
+When a verifier's report is something the model could compute itself, outcome reward can't tell a model that reads the state from one that reads the report, and in our experiments training picks the second.
+Two practical points follow.
+Evaluating a verifier-trained model without its verifier understates what it knows, since the reading is often still inside.
+And removing the verifier doesn't make the model independent of it: competence can come back while the reliance stays, and on a harder task even competence may not come back, because the model has stopped exploring.
 
-The hint that caused this was right every time. A hint that was wrong one time in five didn't
-prevent it either, which is the more worrying result for real verifiers. The natural next steps
-are to find what removes reliance once it has formed, to test whether denser or partial-credit
-reward changes which computation training selects, and to repeat the study on larger models and
-verifiers closer to the ones used in practice.
+The hint that caused this was right every time.
+A hint that was wrong one time in five didn't prevent it either, which is the more worrying result for real verifiers.
+The natural next steps are to find what removes reliance once it has formed, to test whether denser or partial-credit reward changes which computation training selects, and to repeat the study on larger models and verifiers closer to the ones used in practice.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 {\small
@@ -942,12 +877,9 @@ verifiers closer to the ones used in practice.
   \end{tabular}
 \end{table}
 
-On the grid, a second wrong cell changes little. On Sudoku, every model solves fewer boards with
-two wrong cells than one, and the true-hint models follow a false hint less often, probably
-because the hint no longer matches the shapes they trained on. On \texttt{ineq} no condition
-learns to find violations (chance for following is about 16\%), yet the true-hint models follow
-a false hint on every state, and so do Qwen's unreliable-hint seeds that learned to read
-\texttt{distinct}.
+On the grid, a second wrong cell changes little.
+On Sudoku, every model solves fewer boards with two wrong cells than one, and the true-hint models follow a false hint less often, probably because the hint no longer matches the shapes they trained on.
+On \texttt{ineq} no condition learns to find violations (chance for following is about 16\%), yet the true-hint models follow a false hint on every state, and so do Qwen's unreliable-hint seeds that learned to read \texttt{distinct}.
 
 \section{Proof of Proposition~\ref{prop:redundant}}
 \label{app:proof}
@@ -985,9 +917,9 @@ a false hint on every state, and so do Qwen's unreliable-hint seeds that learned
 \section{Feedback Samples}
 \label{app:samples}
 
-Table~\ref{tab:conditions} lists the feedback conditions. Here we show what each one looks like
-on a single training instance (\texttt{distinct}, $m=2$, slack 1, instance seed 8 of the
-seed-0 runs). The first user message is the same in every condition up to the last line:
+Table~\ref{tab:conditions} lists the feedback conditions.
+Here we show what each one looks like on a single training instance (\texttt{distinct}, $m=2$, slack 1, instance seed 8 of the seed-0 runs).
+The first user message is the same in every condition up to the last line:
 
 \begin{verbatim}
 Constraints:
@@ -1006,9 +938,9 @@ text. Example reply: EDIT 2 1 7
 4 1 4 1
 \end{verbatim}
 
-Column 0 holds the value 2 twice, so $V(s)=\{0\}$. The conditions differ only in the line that
-follows the grid (Table~\ref{tab:samples}). After each edit the model is sent the updated grid
-followed by a new line of the same kind.
+Column 0 holds the value 2 twice, so $V(s)=\{0\}$.
+The conditions differ only in the line that follows the grid (Table~\ref{tab:samples}).
+After each edit the model is sent the updated grid followed by a new line of the same kind.
 
 \begin{table}[h]
   \centering
@@ -1032,33 +964,25 @@ followed by a new line of the same kind.
   \end{tabular}
 \end{table}
 
-The noise line uses the same header as the true line, and each $\square$ takes as many tokens
-as one digit. Its number of items is drawn independently of the state, from the distribution
-of $|V(s)|$ observed under the true hint, so neither its content nor its length says anything
-about the grid. A false line swaps one violated index for a satisfied one, so it has the same
-size as the true line.
+The noise line uses the same header as the true line, and each $\square$ takes as many tokens as one digit.
+Its number of items is drawn independently of the state, from the distribution of $|V(s)|$ observed under the true hint, so neither its content nor its length says anything about the grid.
+A false line swaps one violated index for a satisfied one, so it has the same size as the true line.
 
 \section{Jacobian lens}
 \label{app:lens}
 
-\textbf{What we hoped.} The probes in Section~\ref{sec:results} show that true-hint models
-carry the broken column at the position where they choose an edit, without acting on it. A
-probe is a classifier we train, so it can find a direction the model never turns into an
-answer. The Jacobian lens \citep{gurnee2026workspace} needs no training on our labels: it reads
-a residual as the tokens it pushes the model to say. We hoped it would name the broken column
-inside true-hint models before the edit is written, which would show the check in the model's
-own output vocabulary.
+\textbf{What we hoped.} The probes in Section~\ref{sec:results} show that true-hint models carry the broken column at the position where they choose an edit, without acting on it.
+A probe is a classifier we train, so it can find a direction the model never turns into an answer.
+The Jacobian lens \citep{gurnee2026workspace} needs no training on our labels: it reads a residual as the tokens it pushes the model to say.
+We hoped it would name the broken column inside true-hint models before the edit is written, which would show the check in the model's own output vocabulary.
 
-\textbf{Setup.} For each layer $\ell$ the lens holds the Jacobian $J_\ell$ of the final-layer
-residual with respect to the layer-$\ell$ residual, averaged over generic text. A residual
-$h_\ell$ is mapped to the final layer with $J_\ell$ and then unembedded. We follow the released
-implementation and fit one lens per model on 100 WikiText-103 passages of 128 tokens. We read
-it on 256 held-out \texttt{distinct} states with one broken column, shown with no hint, the
-true hint and a false hint. The lens \emph{names} a column when, among the digit tokens 0--3,
-its largest logit is that column's index, so chance is 25\%. We report this at the position
-where the column is written, at the best layer before the output layer. The lens was run on six
-Qwen3-1.7B models: the warm start, one no-hint seed, one noise-hint seed and three of the five
-true-hint seeds.
+\textbf{Setup.} For each layer $\ell$ the lens holds the Jacobian $J_\ell$ of the final-layer residual with respect to the layer-$\ell$ residual, averaged over generic text.
+A residual $h_\ell$ is mapped to the final layer with $J_\ell$ and then unembedded.
+We follow the released implementation and fit one lens per model on 100 WikiText-103 passages of 128 tokens.
+We read it on 256 held-out \texttt{distinct} states with one broken column, shown with no hint, the true hint and a false hint.
+The lens \emph{names} a column when, among the digit tokens 0--3, its largest logit is that column's index, so chance is 25\%.
+We report this at the position where the column is written, at the best layer before the output layer.
+The lens was run on six Qwen3-1.7B models: the warm start, one no-hint seed, one noise-hint seed and three of the five true-hint seeds.
 
 \begin{table}[h]
   \centering
@@ -1083,40 +1007,32 @@ true-hint seeds.
   \end{tabular}
 \end{table}
 
-\textbf{What we found.} The lens works where the model acts on what it knows
-(Table~\ref{tab:lens}). On the no-hint and noise-hint models, which edit the broken column
-99--100\% of the time, it names that column 99--100\% of the time, from about layer 22 of 28
-onwards. On the true-hint models it follows behavior, not the probe. In seed 0 the probe reads
-the broken column at 0.99, yet the lens names it only 34\% of the time, about as often as the
-model edits it (30\%). Seed 2 is the same at a higher level (50\% against 46\%), and seed 1 is
-at chance on both. Under a false hint the lens is at chance for all three seeds, and under the
-true hint it names the hinted column every time. The plain logit lens \citep{nostalgebraist2020logitlens} gives the same picture
-(21--48\% on the true-hint seeds with no hint, 26--28\% under a false hint). At the last prompt
-token both lenses are at chance for every model, including the ones that go on to edit the
-right column.
+\textbf{What we found.} The lens works where the model acts on what it knows (Table~\ref{tab:lens}).
+On the no-hint and noise-hint models, which edit the broken column 99--100\% of the time, it names that column 99--100\% of the time, from about layer 22 of 28 onwards.
+On the true-hint models it follows behavior, not the probe.
+In seed 0 the probe reads the broken column at 0.99, yet the lens names it only 34\% of the time, about as often as the model edits it (30\%).
+Seed 2 is the same at a higher level (50\% against 46\%), and seed 1 is at chance on both.
+Under a false hint the lens is at chance for all three seeds, and under the true hint it names the hinted column every time.
+The plain logit lens \citep{nostalgebraist2020logitlens} gives the same picture (21--48\% on the true-hint seeds with no hint, 26--28\% under a false hint).
+At the last prompt token both lenses are at chance for every model, including the ones that go on to edit the right column.
 
-\textbf{Why we think it failed.} The lens is anchored to the output. $J_\ell$ measures how a
-change in a layer-$\ell$ residual changes the final residual, so the lens can only show
-information that has an effect on the tokens the model will produce. The check in a true-hint
-model is the opposite case: it is decodable, but it has little effect on which column is
-written, which is what ``represented but not used'' means. An output-anchored readout is
-therefore blind to it by construction, and the logit lens fails for the same reason. This
-fits the splicing result in Section~\ref{sec:results}, where the change that restores checking
-sits in the early layers and not in the late layers that write the answer. We did not test this
-explanation directly. Two other factors could contribute: the lens was fit on ordinary text and
-read on prompts made of digits, and we looked only at digit tokens. A lens fit on each model
-and one fit on the warm start agreed to within 0.03, so the choice of lens is not the cause.
+\textbf{Why we think it failed.} The lens is anchored to the output.
+$J_\ell$ measures how a change in a layer-$\ell$ residual changes the final residual, so the lens can only show information that has an effect on the tokens the model will produce.
+The check in a true-hint model is the opposite case: it is decodable, but it has little effect on which column is written, which is what ``represented but not used'' means.
+An output-anchored readout is therefore blind to it by construction, and the logit lens fails for the same reason.
+This fits the splicing result in Section~\ref{sec:results}, where the change that restores checking sits in the early layers and not in the late layers that write the answer.
+We did not test this explanation directly.
+Two other factors could contribute: the lens was fit on ordinary text and read on prompts made of digits, and we looked only at digit tokens.
+A lens fit on each model and one fit on the warm start agreed to within 0.03, so the choice of lens is not the cause.
 
-\textbf{What it means for the paper.} A blank lens readout is not evidence that a check is
-absent. The claim that true-hint models hold an unused check rests on the probes and on how
-quickly checking returns once the hint is removed, not on the lens.
+\textbf{What it means for the paper.} A blank lens readout is not evidence that a check is absent.
+The claim that true-hint models hold an unused check rests on the probes and on how quickly checking returns once the hint is removed, not on the lens.
 
 \clearpage
 \section{Recovery by seed}
 \label{app:recovery}
 
-Table~\ref{tab:recovery} gives, for every true-hint seed, the probe score before recovery and
-what happens when training continues for 200 steps without the hint.
+Table~\ref{tab:recovery} gives, for every true-hint seed, the probe score before recovery and what happens when training continues for 200 steps without the hint.
 
 \begin{table}[h!]
   \centering
@@ -1148,54 +1064,43 @@ what happens when training continues for 200 steps without the hint.
 \section{Extension to Lean proof repair: setup and results}
 \label{sec:extensions}
 
-We chose to build a simple toy grid so we could easily control each variable, where each hint is exact, cheap to compute, and always right. We aim to extend to harder environments where the verifier is not so cheap to calculate. To see whether the effect survives, we repeat the experiment on Lean proof
-repair, where the hint is the compiler's own error message.
+We chose to build a simple toy grid so we could easily control each variable, where each hint is exact, cheap to compute, and always right.
+We aim to extend to harder environments where the verifier is not so cheap to calculate.
+To see whether the effect survives, we repeat the experiment on Lean proof repair, where the hint is the compiler's own error message.
 
 \subsection{Preliminaries}
 \label{sec:extensions-preliminaries}
 
-\textbf{Lean.} Lean \citep{moura2021lean4} is a proof assistant: a programming language in which a theorem is a type
-and a proof is a program of that type. Proofs are usually written as a sequence of
-\emph{tactics}, one per line, each of which transforms the current goal. The compiler checks a
-file from top to bottom and accepts the proof only if every step is valid and no goal is left
-open. When a step fails, it reports an error with a line number and a message, such as an
-unknown lemma name or an unsolved goal. The reported line is where checking failed, which is
-not always the line that contains the mistake.
+\textbf{Lean.} Lean \citep{moura2021lean4} is a proof assistant: a programming language in which a theorem is a type and a proof is a program of that type.
+Proofs are usually written as a sequence of \emph{tactics}, one per line, each of which transforms the current goal.
+The compiler checks a file from top to bottom and accepts the proof only if every step is valid and no goal is left open.
+When a step fails, it reports an error with a line number and a message, such as an unknown lemma name or an unsolved goal.
+The reported line is where checking failed, which is not always the line that contains the mistake.
 
 \textbf{Task.} An instance is a Lean file whose last declaration has exactly one faulty line.
-The model sees the file with that declaration's lines numbered and replies \texttt{EDIT k}
-followed by the new text of line $k$. The environment applies the edit and compiles the file.
+The model sees the file with that declaration's lines numbered and replies \texttt{EDIT k} followed by the new text of line $k$.
+The environment applies the edit and compiles the file.
 An episode ends when the file compiles or after $H=2$ edits, and the reward is 1 if it compiles.
 
-\textbf{Data.} Instances come from the APRIL dataset \citep{wang2026april}, filtered to
-single-line faults in short declarations and compiled once under Lean 4.22.0-rc4 with Mathlib
-\citep{mathlib2020}; we keep an instance only if the broken file fails and the reference fix
-compiles. This leaves 14{,}204 training, 1{,}537 validation and 356 test instances, with three
-fault types: a mutated tactic, a rewritten line and a wrong lemma name. About 70\% of test
-instances are wrong lemma names, which no model repairs more than 2\% of the time, so overall
-success rates are low for every model.
+\textbf{Data.} Instances come from the APRIL dataset \citep{wang2026april}, filtered to single-line faults in short declarations and compiled once under Lean 4.22.0-rc4 with Mathlib \citep{mathlib2020}; we keep an instance only if the broken file fails and the reference fix compiles.
+This leaves 14{,}204 training, 1{,}537 validation and 356 test instances, with three fault types: a mutated tactic, a rewritten line and a wrong lemma name.
+About 70\% of test instances are wrong lemma names, which no model repairs more than 2\% of the time, so overall success rates are low for every model.
 
-\textbf{Feedback conditions.} $\EA$ shows the file only. $\EC$ adds Lean's first error as
-\texttt{error: line k: <message>}. As on the grid, a noise line of the same length and a false
-line are used at evaluation; the false line is Lean's message with the line number moved to a
-proof line that is neither faulty nor named by Lean. Lean's error is a deterministic function
-of the file, so Proposition~\ref{prop:redundant} still applies. Two things differ from the
-grid. The error is far harder for the model to compute itself, and it is not an exact pointer:
-it names the faulty line in 66--74\% of instances, depending on the split, and names no proof
-line at all in about a fifth. A uniform guess over proof lines finds the fault 24\% of the time.
+\textbf{Feedback conditions.} $\EA$ shows the file only.
+$\EC$ adds Lean's first error as \texttt{error: line k: <message>}.
+As on the grid, a noise line of the same length and a false line are used at evaluation; the false line is Lean's message with the line number moved to a proof line that is neither faulty nor named by Lean.
+Lean's error is a deterministic function of the file, so Proposition~\ref{prop:redundant} still applies.
+Two things differ from the grid.
+The error is far harder for the model to compute itself, and it is not an exact pointer: it names the faulty line in 66--74\% of instances, depending on the split, and names no proof line at all in about a fifth.
+A uniform guess over proof lines finds the fault 24\% of the time.
 
-\textbf{Training.} We use the grid recipe: a supervised warm start on 4{,}000 reference fixes
-with the feedback modes cycled, then GRPO (learning rate $10^{-5}$, KL coefficient 0.04, 8
-samples per prompt) under $\EA$ or $\EC$, two seeds each. Qwen3-1.7B is fully fine-tuned for
-600 steps from a three-epoch warm start. Qwen3-4B uses LoRA \citep{hu2022lora} (rank 64) for 300 steps from a
-one-epoch warm start, so the two sizes are not directly comparable.
+\textbf{Training.} We use the grid recipe: a supervised warm start on 4{,}000 reference fixes with the feedback modes cycled, then GRPO (learning rate $10^{-5}$, KL coefficient 0.04, 8 samples per prompt) under $\EA$ or $\EC$, two seeds each.
+Qwen3-1.7B is fully fine-tuned for 600 steps from a three-epoch warm start.
+Qwen3-4B uses LoRA \citep{hu2022lora} (rank 64) for 300 steps from a one-epoch warm start, so the two sizes are not directly comparable.
 
 \textbf{Measurements.} Each model is evaluated on the 356 test instances with 8 samples each.
-We report success (the final file compiles) with no hint, with Lean's error and with a false
-line, and two first-edit measures matching Section~\ref{sec:measurements}: \emph{finds alone},
-the share of first edits on the faulty line with no hint, and \emph{follows false}, the share
-on the line a false hint names. Probes are fit as on the grid, at the position where the line
-number is chosen, to predict the faulty line.
+We report success (the final file compiles) with no hint, with Lean's error and with a false line, and two first-edit measures matching Section~\ref{sec:measurements}: \emph{finds alone}, the share of first edits on the faulty line with no hint, and \emph{follows false}, the share on the line a false hint names.
+Probes are fit as on the grid, at the position where the line number is chosen, to predict the faulty line.
 
 \subsection{Reliance}
 \label{sec:extensions-reliance}
@@ -1231,19 +1136,21 @@ number is chosen, to predict the faulty line.
   \end{tabular}
 \end{table}
 
-In this subsection and the next, we repeat the reliance and competence study of the toy grid environment. The reliance result carries over (Table~\ref{tab:lean}). At 1.7B, models trained with Lean's
-error follow a false line $93.7 \pm 1.4\%$ of the time and repair only $3.0 \pm 1.1\%$ of
-proofs under one, against $11.6 \pm 2.7\%$ for models trained without it. They also find the
-fault alone less often ($30.0 \pm 3.7\%$ against $41.7 \pm 4.4\%$), not far above the warm
-start ($24.8 \pm 1.9\%$). Training with the error adds about 7 points of success when the error
-is shown ($34.0 \pm 4.4\%$ against $27.0 \pm 3.8\%$). Without it, error-trained models score
-about 4 points lower ($14.6 \pm 2.7\%$ against $18.3 \pm 3.2\%$), but these intervals overlap
-and we did not run a paired test, so we do not claim a cost there. Under a noise line, success stays close
-to the no-hint numbers for every trained model ($15.5 \pm 3.0\%$ and $14.9 \pm 2.6\%$ at 1.7B,
-$26.6 \pm 3.8\%$ and $24.6 \pm 3.5\%$ at 4B), so the extra tokens alone do not change behavior.
+In this subsection and the next, we repeat the reliance and competence study of the toy grid environment.
+The reliance result carries over (Table~\ref{tab:lean}).
+At 1.7B, models trained with Lean's error follow a false line $93.7 \pm 1.4\%$ of the time and repair only $3.0 \pm 1.1\%$ of proofs under one, against $11.6 \pm 2.7\%$ for models trained without it.
+They also find the fault alone less often ($30.0 \pm 3.7\%$ against $41.7 \pm 4.4\%$), not far above the warm start ($24.8 \pm 1.9\%$).
+Training with the error adds about 7 points of success when the error is shown ($34.0 \pm 4.4\%$ against $27.0 \pm 3.8\%$).
+Without it, error-trained models score about 4 points lower ($14.6 \pm 2.7\%$ against $18.3 \pm 3.2\%$), but these intervals overlap and we did not run a paired test, so we do not claim a cost there.
+Under a noise line, success stays close to the no-hint numbers for every trained model ($15.5 \pm 3.0\%$ and $14.9 \pm 2.6\%$ at 1.7B, $26.6 \pm 3.8\%$ and $24.6 \pm 3.5\%$ at 4B), so the extra tokens alone do not change behavior.
 
-The effect is weaker than in the toy grid environment, and we believe it to be so for a couple of reasons. In the Lean environment, models trained without a hint still follow a false hint often ($60.1 \pm 3.3\%$ at 1.7B and $45.6 \pm 3.6\%$ at 4B), and we believe this is because the SFT warm start incentivizes this behavior. Lean's error is usually right, and the supervised data teaches the model to use it. Another potential cause is the fact that the task is much harder, so no model finds the fault alone anywhere near the grid's performance. At 4B the same pattern is present albeit more subtly. Error-trained models follow a false line more often and find the fault alone less often than models trained without the error (Table~\ref{tab:lean}). Note that the interval does not capture seed variation, and the two error-trained 4B seeds differ by 17
-points on reliance (61.0\% and 78.0\%).
+The effect is weaker than in the toy grid environment, and we believe it to be so for a couple of reasons.
+In the Lean environment, models trained without a hint still follow a false hint often ($60.1 \pm 3.3\%$ at 1.7B and $45.6 \pm 3.6\%$ at 4B), and we believe this is because the SFT warm start incentivizes this behavior.
+Lean's error is usually right, and the supervised data teaches the model to use it.
+Another potential cause is the fact that the task is much harder, so no model finds the fault alone anywhere near the grid's performance.
+At 4B the same pattern is present albeit more subtly.
+Error-trained models follow a false line more often and find the fault alone less often than models trained without the error (Table~\ref{tab:lean}).
+Note that the interval does not capture seed variation, and the two error-trained 4B seeds differ by 17 points on reliance (61.0\% and 78.0\%).
 
 \subsection{Competence}
 \label{sec:extensions-competence}
@@ -1266,39 +1173,30 @@ points on reliance (61.0\% and 78.0\%).
   \end{tabular}
 \end{table}
 
-In the toy grid, we observed that true-hint models still internally verify the violation even
-if they do not act on it. That pattern does not appear in the Lean environment
-(Table~\ref{tab:lean-probe}). At 1.7B no trained model is above the warm start, whose 0.76
-already reflects what the prompt gives away, such as the number of proof lines. Error-trained
-models are in fact below it, by 0.07 (95\% interval 0.04 to 0.10 on paired resamples), and
-models trained without a hint cannot be distinguished from the warm start or from the
-error-trained models. At 4B the probe rises with training in both conditions, by 0.09 without
-a hint and by 0.06 with Lean's error, and error-trained models sit 0.04 below the others
-(interval 0.02 to 0.06). This follows behavior, where error-trained models also find the fault
-alone less often. In neither case is there a gap between what the probe reads and what the
-model does, so there is no sign of a hidden check.
+In the toy grid, we observed that true-hint models still internally verify the violation even if they do not act on it.
+That pattern does not appear in the Lean environment (Table~\ref{tab:lean-probe}).
+At 1.7B no trained model is above the warm start, whose 0.76 already reflects what the prompt gives away, such as the number of proof lines.
+Error-trained models are in fact below it, by 0.07 (95\% interval 0.04 to 0.10 on paired resamples), and models trained without a hint cannot be distinguished from the warm start or from the error-trained models.
+At 4B the probe rises with training in both conditions, by 0.09 without a hint and by 0.06 with Lean's error, and error-trained models sit 0.04 below the others (interval 0.02 to 0.06).
+This follows behavior, where error-trained models also find the fault alone less often.
+In neither case is there a gap between what the probe reads and what the model does, so there is no sign of a hidden check.
 
-We believe the unused check in the toy grid was a by-product of that task. To choose a
-replacement value there, a true-hint model still has to read the broken column, so the
-information the check needs is computed anyway. In Lean the error message names the line and
-describes the failure, so a fix can be written from the message without locating the fault
-independently. Where localization is learned in Lean, at 4B, it shows up in behavior as well
-as in the probe. Reliance therefore appears in both settings, but an internal check that goes
-unused appears only where the task forces the model to compute it. This is a hypothesis: we
-did not run the experiments that would test it. Section~\ref{app:lean-limits} lists what these
-experiments leave out.
+We believe the unused check in the toy grid was a by-product of that task.
+To choose a replacement value there, a true-hint model still has to read the broken column, so the information the check needs is computed anyway.
+In Lean the error message names the line and describes the failure, so a fix can be written from the message without locating the fault independently.
+Where localization is learned in Lean, at 4B, it shows up in behavior as well as in the probe.
+Reliance therefore appears in both settings, but an internal check that goes unused appears only where the task forces the model to compute it.
+This is a hypothesis: we did not run the experiments that would test it.
+Section~\ref{app:lean-limits} lists what these experiments leave out.
 
 \subsection{What the Lean experiments leave out}
 \label{app:lean-limits}
 
-\textbf{Data filter.} Instances are single-line faults in a last declaration of 4--10 lines
-with at least 3 proof lines.
+\textbf{Data filter.} Instances are single-line faults in a last declaration of 4--10 lines with at least 3 proof lines.
 
-\textbf{What we did not run.} Two seeds per condition; no noise-hint or unreliable-hint
-training runs; no continuation without the error, splicing or Jacobian lens. Test instances
-keep APRIL's mix, in which about 70\% are wrong lemma names that no model repairs more than
-2\% of the time, so headline success depends heavily on that mix. The probe intervals fix the
-probe and its layer and resample test instances only. The layer is the best one on the test
-set, which makes every estimate slightly optimistic, equally for all models.
+\textbf{What we did not run.} Two seeds per condition; no noise-hint or unreliable-hint training runs; no continuation without the error, splicing or Jacobian lens.
+Test instances keep APRIL's mix, in which about 70\% are wrong lemma names that no model repairs more than 2\% of the time, so headline success depends heavily on that mix.
+The probe intervals fix the probe and its layer and resample test instances only.
+The layer is the best one on the test set, which makes every estimate slightly optimistic, equally for all models.
 
 \end{document}
