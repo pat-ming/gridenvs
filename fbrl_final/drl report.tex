@@ -484,102 +484,198 @@ unreliable hints) we count them instead.
 \section{Results}
 \label{sec:results}
 
-\todo{All ranges below are min--max over seeds. Replace with mean $\pm$ 95\% bootstrap CI and
-add seed dots to every figure.}
+Our proposal made three predictions: training without the hint would build competence (H1),
+training with it would build reliance (H2), and a model's own reading of the problem would matter
+most when the hint is unreliable (H3). The first two hold on every model and task where the
+problem was learnable. The third holds more sharply than we expected. We take the questions in
+order.
 
-\subsection{Pathology of Reliance}
+\subsection{A true hint takes away competence and builds reliance}
 \label{sec:reliance}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/behaviour.pdf}
+  \caption{\small Every seed after 600 GRPO steps, by the hint it was trained with (bars are seed
+    means). Top: how often the first edit lands on the real problem with no hint. Bottom: how
+    often it lands where a false hint points. Only the true hint, which says \emph{where} the
+    problem is, moves a model from the top-left pattern to the bottom-right one. Sudoku is
+    scored on one wrong cell, the training setting.}
+  \label{fig:behaviour}
+\end{figure}
+
+Figure~\ref{fig:behaviour} is the main result, and it looks the same in all three panels. Models
+trained with no hint learn to find the problem and ignore a false hint. Models trained with the
+true hint do neither: on the grid they find the broken column alone 38--41\% of the time and
+follow a false hint 99--100\% of the time (Table~\ref{tab:behavior}), and on Sudoku they find the
+wrong cell 9\% of the time and follow the false hint on every state. Before RL every warm start
+sits at chance on both measures (22--28\%), so both patterns are learned.
 
 \begin{table}[h]
   \centering
-  \caption{Behavior at step 600 on held-out \texttt{distinct} instances. Ranges are over
-  seeds (number of seeds in parentheses).}
+  \caption{Behavior after 600 steps, mean [95\% bootstrap CI] over seeds, in percent. Success is
+    the share of episodes solved. Grid numbers are on \texttt{distinct}; Sudoku on one wrong
+    cell.}
   \label{tab:behavior}
-  \begin{tabular}{@{}llcc@{}}
+  \small
+  \begin{tabular}{@{}llcccc@{}}
     \toprule
-    \textbf{Model} & \textbf{Trained with} & \textbf{Finds alone} & \textbf{Follows false} \\
+    & & \multicolumn{2}{c}{\textbf{first edit}} & \multicolumn{2}{c}{\textbf{success}} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    & trained with & finds alone & follows false & no hint & false hint \\
     \midrule
-    Qwen3-1.7B & no hint (3) & 100\% & 4--6\% \\
-    & noise hint (3) & 98--100\% & 4--5\% \\
-    & true hint (5) & 28--66\% & 97--100\% \\
-    & true, 95\% right (2) & 31--38\% & 100\% \\
-    & true, 80\% right (2) & 34--50\% & 100\% \\
-    & true, 50\% right, seed 0 & 100\% & 6\% \\
-    & true, 50\% right, seed 1 & 31\% & 98\% \\
+    Qwen3-1.7B, grid & \textcolor{hintnone}{$\blacksquare$} no hint & 100 [100, 100] & 5 [4, 6] & 98 & 97 \\
+    & \textcolor{hintnoise}{$\blacksquare$} noise & 99 [98, 100] & 4 [4, 5] & 98 & 99 \\
+    & \textcolor{hintflag}{$\blacksquare$} flag & 100 [100, 100] & 3 [3, 4] & 97 & 97 \\
+    & \textcolor{hinttrue}{$\blacksquare$} true & 41 [29, 55] & 99 [98, 100] & 29 & 0 \\
     \midrule
-    SmolLM3-3B & no hint (2) & 99--100\% & 5--6\% \\
-    & noise hint (1) & 100\% & 6\% \\
-    & true hint (3) & 22--68\% & 100\% \\
-    & true, 95/80/50\% right & \multicolumn{2}{c}{\todo{running}} \\
+    SmolLM3-3B, grid & \textcolor{hintnone}{$\blacksquare$} no hint & 100 [99, 100] & 5 [5, 6] & 98 & 98 \\
+    & \textcolor{hintnoise}{$\blacksquare$} noise (1 seed) & 100 & 6 & 98 & 99 \\
+    & \textcolor{hintflag}{$\blacksquare$} flag & 100 [100, 100] & 5 [5, 6] & 99 & 93 \\
+    & \textcolor{hinttrue}{$\blacksquare$} true & 38 [22, 68] & 100 [100, 100] & 32 & 0 \\
+    \midrule
+    Qwen3-1.7B, Sudoku & \textcolor{hintnone}{$\blacksquare$} no hint & 82 [57, 95] & 0 [0, 0] & 82 & 66 \\
+    & \textcolor{hintnoise}{$\blacksquare$} noise & 86 [71, 98] & 0 [0, 0] & 86 & 90 \\
+    & \textcolor{hinttrue}{$\blacksquare$} true & 9 [6, 12] & 100 [100, 100] & 9 & 0 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Table~\ref{tab:behavior} is the main result. Without a hint, or with a hint that carries no
-information, the model learns to find the broken column almost every time and mostly ignores a
-false hint. With the true hint it finds the column alone on only 28--66\% of instances and
-follows a false hint nearly always. The noise hint matters here: it adds the same tokens as the
-true hint, so the difference comes from what the hint says, not from its being there.
+Two controls say what about the hint does this.
+\begin{itemize}[leftmargin=*, itemsep=2pt, topsep=2pt]
+  \item \textit{It's the content, not the tokens.} The noise hint has the true hint's form and
+    length and carries nothing. Noise-trained models look like no-hint models on every measure,
+    in both families and both tasks.
+  \item \textit{It's being told where.} The flag hint says only whether something is violated.
+    Flag-trained models also look like no-hint models (find alone 100\%, follow a false hint
+    3--5\%, three of three seeds in both families). Knowing \emph{that} something is wrong still
+    leaves the model to work out \emph{what}; being told what is what removes the need.
+\end{itemize}
 
-Before RL the warm starts are at chance on both measures (28\% and 27\% for SmolLM3-3B; 22\% and
-25\% of first-edit probability for Qwen3-1.7B). Task success tells the same story. In the
-first two Qwen3-1.7B seeds of each condition, which were tabulated before the remaining seeds
-finished, no-hint and noise-hint models
-solve 99--100\% of held-out \texttt{distinct} instances with no hint and under a false hint,
-while true-hint models solve 13--34\% with no hint and none under a false hint. With the true
-hint shown, the five true-hint seeds solve 100\%, 95\%, 67\%, 55\% and 41\%, so not every run
-reaches the optimum
-that the conditions share (Proposition~\ref{prop:redundant}).
+The cost shows up in success. With the true hint shown, the true-hint models solve 76\% of
+instances, but with no hint they solve 29\% and under a false hint none, while the other models
+solve 97--99\% either way. Note that not every true-hint seed reaches the optimum the conditions
+share (Proposition~\ref{prop:redundant}): even with the hint, the five Qwen seeds solve 41--100\%.
 
-A hint that is wrong one time in five doesn't change this. Models trained with an 80\% or 95\%
-reliable hint follow a false one every time. At 50\% the two seeds split, one learning to check
-and one not, so in this range the outcome isn't a smooth function of reliability.
+\subsection{How reliable does the hint have to be?}
+\label{sec:reliability}
 
-\subsection{Internal Verification}
+If reliance were a sensible response to a reliable hint, it should fade as the hint gets less
+reliable. We trained with hints that are right 95\%, 80\% or 50\% of the time (otherwise a
+false hint) and counted how many seeds end up following.
 
-\todo{Figure: probe vs.\ behavior under a false hint, per seed.}
+\begin{table}[h]
+  \centering
+  \caption{Seeds that follow a false hint after training with an unreliable one. ``Follows'' means
+    a false hint is followed on at least 85\% of states; every other seed ignores it (at most
+    10\%).}
+  \label{tab:reliability}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    hint right & Qwen3-1.7B, grid & SmolLM3-3B, grid & Qwen3-1.7B, Sudoku \\
+    \midrule
+    100\% & 5 / 5 & 3 / 3 & 5 / 5 \\
+    95\% & 3 / 3 & 3 / 3 & -- \\
+    80\% & 5 / 5 & 2 / 5 & 2 / 2 \\
+    50\% & 2 / 5 & 2 / 5 & 0 / 2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-Did the true-hint models lose the ability to check, or stop using it? Under a false hint, a
-probe at the decision position recovers the truly broken column with balanced accuracy
-0.84--0.99 across the five true-hint seeds, against 0.80 for the warm start, while the models
-put 0--1\% of their first edits there. The stricter exact-match score separates
-the seeds more clearly: 0.96, 0.92 and 0.83 for the three strongest and 0.62 and 0.60 for the
-other two, against 0.51 for the warm start. So three of the five seeds carry a clear check and
-two a weak one. In the strongest seeds the information is readable up to the last
-layer; the hint wins at the output.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.6\linewidth]{figures/reliability.pdf}
+  \caption{\small Following a false hint after training with a hint that is right 100--50\% of
+    the time, one marker per seed. Seeds end up near 0\% or near 100\%, almost never between.}
+  \label{fig:reliability}
+\end{figure}
 
-We hoped the Jacobian lens would surface this hidden verifier. It did not. On true-hint models
-the lens names the broken column about as often as the model edits it (26--50\% with no hint),
-not as often as the probe decodes it, and it falls to chance under a false hint. The lens reads
-what a model is about to write, and a true-hint model is about to write the hinted column.
-Appendix~\ref{app:lens} gives the numbers and our explanation.
+It doesn't fade gradually (Table~\ref{tab:reliability}, Figure~\ref{fig:reliability}). A hint
+that is wrong one time in twenty is followed exactly like a perfect one, and Qwen follows a hint
+that is wrong one time in five on every seed. Below that, the outcome is decided per seed, and
+each seed lands near one extreme: it either follows the hint almost always or ignores it and
+finds the problem alone. We read this as two stable solutions with nothing between them. Once a
+model has stopped reading the grid, the occasional wrong hint only costs it a little reward, and
+it has nothing to fall back on to do better. So for H3 the answer is yes, but in a stronger
+form: a model trained with a mostly-right hint doesn't hedge, and a verifier that is right 80\%
+of the time can produce one that never questions it.
 
-\subsection{Checking comes back without the hint; trust doesn't}
+\subsection{The ability is still there, unused}
+\label{sec:mechanism}
+
+A model that edits the hinted column even when the grid plainly contradicts it looks like it
+can't read the grid. The probes say otherwise. Under a false hint, a probe at the position where
+the model writes its column decodes the truly broken column with balanced accuracy 0.84--0.99
+across the five Qwen true-hint seeds, against 0.80 for the warm start, while the policy puts
+0--1\% of its first edits there. Exact match separates the seeds: 0.96, 0.92 and 0.83 for three
+of them and 0.62 and 0.60 for the other two (warm start 0.51), so three carry a clear internal
+reading and two a weak one. On Sudoku the picture repeats (Figure~\ref{fig:probe}): all five
+true-hint seeds decode the wrong cell's column at 0.81--0.86 under the phantom hint, while putting
+0--4\% of their probability on it.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/probe_vs_policy.pdf}
+  \caption{\small Sudoku: what a probe can read against what the policy does, one dot per model.
+    On the diagonal a model acts on everything the probe finds. Under a false hint (right), the
+    true-hint models move far left of it: the column is still decodable, and the policy puts
+    almost nothing on it.}
+  \label{fig:probe}
+\end{figure}
+
+Two caveats keep this from being a clean story. The warm start already carries much of the
+signal (0.80 on the grid, 0.77 on Sudoku), so RL with the hint mostly teaches the model to stop
+using a reading it already had, more than to build one and switch it off. And on Sudoku the
+true-hint models decode less than the no-hint and noise models (0.81--0.86 against 0.89--1.00).
+In SmolLM3 only one of three true-hint seeds is clearly above its warm start (0.98, 0.85 and
+0.78 against 0.82).
+
+\textit{Where the hint enters.} Activation patching shows where the hint takes over. On the
+grid, patching the hint token restores 92\% of the true-hint behavior at layer 16, then 77\%,
+48\% and 11\% at layers 17, 18 and 20, so the hint stays at its own token until about layer 16
+and moves to where the answer is written over layers 17--21. Sudoku shows the same handoff a
+layer or two later (around 18--19) in both seeds we patched. The Jacobian lens, which we hoped would
+show the hidden reading in a form the model could report, didn't: it names the broken column
+about as often as the model edits it, not as often as the probe decodes it
+(Appendix~\ref{app:lens}).
+
+\subsection{Taking the hint away}
 \label{sec:recovery}
 
-Continuing a true-hint model's training without the hint brings checking back quickly: 80\%
-finds-alone within 25--150 steps, against 175--425 steps for the warm start learning it from
-scratch. But the recovered models still follow a false hint about 75\% of the time (down from
-about 99\%). Taking the hint away restores the skill much faster than it removes the deference.
+If the ability is still there, training without the hint should bring it back faster than
+learning it from scratch. We continued each true-hint model with no hint, at the same settings,
+and tracked both measures.
 
-How fast a seed recovers follows its probe score before recovery: probes (with no hint) of
-0.99, 0.97 and 0.95
-reach 80\% in 25--50 steps, and 0.89 and 0.88 take 125 and 150
-(Appendix~\ref{app:recovery} gives every seed). This suggests the check built during
-true-hint training is what gets switched back on, rather than learned again.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/recovery.pdf}
+  \caption{\small Finding the problem alone during no-hint training, from the warm start (blue)
+    and from a true-hint model (red), one line per seed. On the grid the true-hint models
+    recover faster than the warm start learns. On Sudoku they barely move.}
+  \label{fig:recovery}
+\end{figure}
 
-\subsection{What brings the check back is in the early layers}
-\label{sec:splicing}
+On the grid it does (Figure~\ref{fig:recovery}). The true-hint models reach 80\% finding alone
+within 25--150 steps, against 175--425 for the warm start, and how fast a seed recovers follows
+its probe score: seeds at 0.95--0.99 take 25--50 steps, seeds at 0.88--0.89 take 125--150
+(Appendix~\ref{app:recovery}). That fits a reading that was switched off rather than lost.
+Splicing localizes the change. Copying the retrained model's layers 0--16 into the true-hint
+model restores almost all of the recovery, and layers 17--27 almost none (Table~\ref{tab:splice}).
+Neither attention nor MLPs alone is enough, and the gain is spread thinly over layers 2--16. The
+change that turns the reading back on sits upstream of where patching shows the hint being read
+in.
 
 \begin{table}[h]
   \centering
   \caption{Splicing on Qwen3-1.7B: decoder layers copied from the recovered model into the
     true-hint model. Probability on the broken column with no hint / on the named column under a
-  false hint, at the decision position, 256 held-out states.}
+    false hint, at the decision position, 256 held-out states.}
   \label{tab:splice}
+  \small
   \begin{tabular}{@{}lcc@{}}
     \toprule
-    Copied & seed 0 & seed 4 \\
+    copied & seed 0 & seed 4 \\
     \midrule
     nothing & 32\% / 98\% & 54\% / 98\% \\
     layers 17--27 & 38\% / 99\% & 59\% / 98\% \\
@@ -591,46 +687,36 @@ true-hint training is what gets switched back on, rather than learned again.
   \end{tabular}
 \end{table}
 
-Copying layers 0--16 restores almost all of the checking (88\% against 91\% for every layer), and
-copying layers 17--27 restores almost none (Table~\ref{tab:splice}). Neither attention nor MLPs
-alone is enough. Single-layer gains add up to about the full effect and are spread over layers
-2--16; no single layer adds more than 4 to 6 points. This fits with activation patching on the same models (Section~\ref{sec:measurements}), where the hint stays at its own
-token through layer 16 and moves to the decision position over layers 17--21 (patching the
-  hint token restores 92\% of the true-hint behavior at layer 16, and 77\%, 48\% and 11\% at
-layers 17, 18 and 20): the change that
-restores checking sits upstream of where the hint is read in, and the late layers that act on it
-don't change. Even with every layer copied, the model still follows a false hint about 60\% of
-the time. This figure is probability at the decision position after copying decoder layers
-only, not the sampled first-edit rate of Section~\ref{sec:recovery}, so the two numbers are not
-directly comparable.
+The reliance does not come back down as easily. After recovery the grid models still follow a
+false hint about 75\% of the time (from 99\%), and even with every layer spliced in, about 60\%.
+Taking the hint away restores the skill much faster than it removes the deference.
 
-\subsection{Second model family}
+Sudoku fails differently, and the reason is worth spelling out. After 600 no-hint steps the
+true-hint models find the wrong cell 16\% of the time (from 9\%), while the warm start reaches
+82\% in the same budget. Their no-hint rollouts have collapsed onto a single default edit: two
+of the seeds write to cell $(2,0)$ in every rollout. When every sample in a GRPO group does the
+same thing, they all get the same reward, the group-relative advantage is zero, and there is no
+gradient to learn from. Sampling at temperature 1.5 doesn't spread them out (the two collapsed
+seeds still put 100\% on that cell). The probes still read the column, so this is a failure to
+explore, not a lost ability, but it means that on a harder task a model trained with the hint
+can't train its way back.
 
-SmolLM3-3B shows the same behavioral pattern (Table~\ref{tab:behavior}). The true-hint models
-find the column alone on 22--68\% of instances and follow a false hint every time. The hidden
-check is less consistent than in Qwen3-1.7B: under a false hint the probes read the broken
-column at 0.98, 0.85 and 0.78, against 0.82 for the warm start, so only one of the three seeds
-is clearly above the baseline. Without the hint, checking comes back within 25--200 steps,
-fastest in the seed with the strongest probe, while the models keep following false hints
-(80--100\% after 200 steps; Appendix~\ref{app:recovery}).
-
-\todo{Motti: please double check this Ablation subsection! Thanks.}
-\subsection{Ablations}
+\subsection{Harder instances and a harder constraint set}
 \label{sec:ineq}
 
-Several results above are ablations of the main design: the noise hint removes the hint's
-content but keeps its tokens, the unreliable hints vary how often it is right
-(Section~\ref{sec:reliance}), continued training removes it after reliance has formed
-(Section~\ref{sec:recovery}), and splicing isolates which weights matter
-(Section~\ref{sec:splicing}). Here we vary the task. The results so far are on \texttt{distinct}. On the second constraint set, \texttt{ineq}, no
-condition learns to find violations at Qwen3-1.7B. True-hint models still follow a false hint
-every time, against 36--40\% for no-hint and noise-hint models (chance is about 16\%, two seeds
-per condition). Following the hint is also harder here than on \texttt{distinct}: the hint
-names a pair of cells that the model has to look up in the constraint list, not a column
-index it can copy. So the two halves of the main result come apart. Reliance forms whenever the
-hint is right. The loss of competence only shows where the check is learnable in the first
-place: the constraint set decides whether the check can be learned, and the hint decides
-whether it is.
+Difficulty moves competence and reliance differently. On the grid, two wrong cells instead of
+one change little (the true-hint models find alone 41\% at both). On Sudoku, trained on one
+wrong cell and tested on two, every model gets worse at solving (no hint 82\%$\to$33\%, noise
+86\%$\to$35\%, true 9\%$\to$0\%), and the true-hint models follow a false hint less (100\%$\to$79\%),
+probably because the hint no longer matches the shapes they trained on.
+
+The second grid constraint set, \texttt{ineq}, separates the two halves of the main result. No
+condition learns to find violations there (24--37\% for every arm), but the true-hint models
+still follow a false hint on every state, against 36--40\% for no-hint and noise models (chance
+is about 16\%). Even unreliable-hint seeds that learned to read \texttt{distinct} follow a false hint
+on \texttt{ineq}. So reliance forms wherever the hint is right, and the loss of competence only
+shows where competence was learnable to begin with.
+
 
 \todo{Motti: Read extensions before submitting.}
 \section{Extension to Lean proof repair}

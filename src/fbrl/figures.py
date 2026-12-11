@@ -17,7 +17,12 @@ import numpy as np
 from fbrl.errorbars import per_seed, seed_runs
 from fbrl.placement import placement
 
-ARM_COLOR = {"none": "#61AFEF", "true": "#E06C75", "noise": "#98C379", "flag": "#C678DD"}
+ARM_COLOR = {
+    "none": "#61AFEF",
+    "true": "#E06C75",
+    "noise": "#98C379",
+    "flag": "#C678DD",
+}
 INK, INK2, GRID = "#282C34", "#8B93A1", "#E6E8EB"
 DECISION = Path("results/interp/decision")
 
@@ -55,7 +60,7 @@ def strip(ax, groups: list[list[float]], labels: list[str], rng):
         ax.scatter(x, values, s=16, color=color, linewidths=0, zorder=3)
         if values:
             ax.plot([i - 0.25, i + 0.25], [np.mean(values)] * 2, color=INK, lw=1.5)
-    ax.set_xticks(range(len(labels)), labels)
+    ax.set_xticks(range(len(labels)), labels, fontsize=6.5)
     ax.set_ylim(-4, 104)
     ax.set_xlim(-0.6, len(labels) - 0.4)
 
@@ -73,17 +78,21 @@ def behaviour(out: Path, rng):
             ["none", "noise", "flag", "true"],
         ),
         "Qwen3-1.7B, Sudoku": (
-            "n4",
+            "n4/m1",  # trained on one wrong cell
             "grpo17sud4m1_kl0.04_{}",
             ["none", "noise", "true"],
         ),
     }
     # SmolLM3's flag runs were launched without the lr in the name
     prefix_for = {("SmolLM3-3B, grid", "flag"): "grposm3_kl0.04_flag"}
-    fig, axes = plt.subplots(2, 3, figsize=(5.5, 3.4), sharey=True)
+    fig, axes = plt.subplots(
+        2, 3, figsize=(6.2, 3.6), sharey=True, gridspec_kw={"wspace": 0.12}
+    )
     for col, (title, (set_name, pattern, arms)) in enumerate(panels.items()):
+        by_m = "/m" in set_name
         rows = {
-            a: per_seed(prefix_for.get((title, a), pattern.format(a))) for a in arms
+            a: per_seed(prefix_for.get((title, a), pattern.format(a)), by_m)
+            for a in arms
         }
         for row, measure in enumerate(["find_alone", "follow_false"]):
             key = f"{set_name}/{measure}"
@@ -135,7 +144,7 @@ def reliability(out: Path, rng):
 
 def curves(ax, prefix: str, key: str, color: str, label: str):
     for i, run in enumerate(seed_runs(prefix)):
-        by_step = placement(run)
+        by_step = placement(run, by_m="/m" in key)
         steps = sorted(by_step)
         ax.plot(
             steps,
@@ -153,7 +162,7 @@ def recovery(out: Path):
         ("grid", "distinct/find_alone", "grpo17_kl0.04_none", "grpo17_cont_none_fromC"),
         (
             "Sudoku",
-            "n4/find_alone",
+            "n4/m1/find_alone",
             "grpo17sud4m1_kl0.04_none",
             "grpo17sud4_cont600_none_true",
         ),
