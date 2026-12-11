@@ -138,26 +138,31 @@ Sudoku, a harder repair task, and on Lean proof repair, where the hint is a real
 The question needs a model that can learn to find the problem at all: Qwen3-0.6B never did, in
 any condition, while Qwen3-1.7B and SmolLM3-3B did.
 
-On the first two questions the answer is no. Qwen3-1.7B policies trained with the true hint find
-the violation alone on 41\% of held-out states (95\% CI 29--55, five seeds) and follow a false
-hint 99\% of the time, editing a column whose values are plainly all different. Policies
-trained with no hint or a noise hint find it on 99--100\% and follow a false hint 4--5\% of the
-time, and SmolLM3-3B and Sudoku split the same way. A flag hint that only says \emph{whether}
-something is wrong leaves the model's own reading intact, so what takes it away is being told
-\emph{where}. And a hint that is right 80\% of the time is followed as if it were always right.
+What we find, question by question:
+\begin{enumerate}[leftmargin=*, itemsep=3pt, topsep=3pt]
+  \item \emph{It stops telling what is wrong.} Qwen3-1.7B policies trained with the true hint find
+    the violation alone on 41\% of held-out states (95\% CI 29--55, five seeds), against
+    99--100\% for policies trained with no hint or a noise hint. SmolLM3-3B and Sudoku split
+    the same way.
+  \item \emph{It doesn't notice a false hint.} The same policies follow a false hint 99\% of the
+    time, editing a column whose values are plainly all different, against 4--5\% without the
+    hint. A flag hint that says only \emph{whether} something is wrong leaves the model's own
+    reading intact, so what takes it away is being told \emph{where}. A hint that is right 80\%
+    of the time is followed as if it were always right.
+  \item \emph{The ability is mostly still there, unused.} Under a false hint, a probe at the
+    decision position decodes the broken column with balanced accuracy 0.84--0.99 (0.80 for the
+    warm start) while the policy puts 0--1\% of its first edits there. Sudoku looks the same.
+\end{enumerate}
 
-On the third, the ability is mostly still there. Under a false hint, a probe at the decision
-position decodes the broken column with balanced accuracy 0.84--0.99 (0.80 for the warm start)
-while the policy puts 0--1\% of its first edits there, and Sudoku looks the same. The model
-knows where the problem is and defers to the hint anyway. When training continues without the
-hint, finding the problem comes back within 25--150 steps, faster than the warm start learns it,
-and copying the retrained model's early layers into the original restores most of it
+Taking the hint away separates the two halves. On the grid, finding the problem comes back
+within 25--150 steps of training without the hint (faster than the warm start learns it), and
+copying the retrained model's early layers into the original restores most of it
 ($32\%\rightarrow88\%$) while the late layers restore almost none ($32\%\rightarrow38\%$). The
 deference is what lasts: the retrained policies still follow a false hint about 75\% of the
-time. On Sudoku even finding the problem doesn't come back. The true-hint policies have
+time. On Sudoku even finding the problem doesn't come back, because the true-hint policies have
 collapsed onto a single cell, every sample in a GRPO group earns the same reward, and 600 steps
-without the hint move them only from 9\% to 16\%. On Lean, the deference appears again but the
-hidden reading of the problem does not.
+without the hint move them only from 9\% to 16\%. On Lean proof repair the deference appears
+again, but the hidden reading of the problem does not.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Related work}
@@ -205,35 +210,72 @@ weight transplants between checkpoints for which parts cause the behavior.
 \subsection{The task}
 \label{sec:preliminaries}
 
-Each episode is a short finite-horizon MDP. The state $s_t=(g_t,c,t)$ is a grid
-$g_t\in\{0,\dots,9\}^{4\times4}$, a constraint set $c=(c_0,\dots,c_{K-1})$ fixed for the
-episode, and the turn index. We use two constraint sets: in \texttt{distinct} every column must
-hold four different values ($K=4$), and in \texttt{ineq} six pairwise inequalities between cells
-must hold ($K=6$). An episode starts from a grid that satisfies $c$ with $m\in\{1,2\}$ cells
-changed at random, resampled until some constraint is violated, so it always starts broken and
-can always be solved in $m$ edits (on \texttt{distinct}, one edit breaks exactly one column).
-The model acts by writing \texttt{EDIT r c v}, which sets cell $(r,c)$ to $v$; a reply that
-can't be parsed wastes the turn. After $H=m+\text{slack}$ turns, with slack $\in\{0,1\}$, the
-episode ends with reward $R=\mathbf 1[\,c_k(g_H)\text{ holds for all }k\,]$ and no reward
-before that. Evaluation uses instances that training never sees.
+Each episode is a short finite-horizon MDP over a $4\times4$ grid of digits. The model sees the
+constraints once, then the grid after every edit, and has a fixed number of edits to make every
+constraint hold (Figure~\ref{fig:observation}).
 
-The quantity the study turns on is the diagnostic, the set of violated constraints,
+\newsavebox{\obsbox}
+\begin{lrbox}{\obsbox}\begin{minipage}{0.33\linewidth}\scriptsize
+\begin{verbatim}
+c0: column 0 has all
+    distinct values
+...
+You have 3 edits.
+
+2 0 2 6
+2 3 1 3
+1 6 3 0
+4 1 4 1
+violated: {0}
+\end{verbatim}
+\end{minipage}\end{lrbox}
+
+\begin{figure}[h]
+  \centering
+  \begin{minipage}[c]{0.53\linewidth}
+    \small
+    \begin{tabular}{@{}l@{\hspace{0.6em}}p{0.78\linewidth}@{}}
+      state & $s_t=(g_t,c,t)$, grid $g_t\in\{0,\dots,9\}^{4\times4}$, constraints
+              $c=(c_0,\dots,c_{K-1})$, turn $t$ \\[2pt]
+      start & a grid satisfying $c$ with $m\in\{1,2\}$ cells changed, resampled until some
+              $c_k$ fails \\[2pt]
+      action & \texttt{EDIT r c v} sets cell $(r,c)$ to $v$; an unparseable reply wastes the
+               turn \\[2pt]
+      horizon & $H=m+\text{slack}$, slack $\in\{0,1\}$ \\[2pt]
+      reward & $R=\mathbf 1[\,c_k(g_H)\text{ for all }k\,]$ at the end, nothing before \\
+    \end{tabular}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.42\linewidth}
+    \centering
+    \fbox{\usebox{\obsbox}}
+  \end{minipage}
+  \caption{\small The grid task. Left: the MDP. Right: an abridged first observation under the
+    true hint (column 0 holds 2 twice); without a hint the last line is absent. Full prompts are
+    in Appendix~\ref{app:samples}.}
+  \label{fig:observation}
+\end{figure}
+
+We use two constraint sets. In \texttt{distinct} every column must hold four different values
+($K=4$), so one changed cell breaks exactly one column. In \texttt{ineq} six pairwise
+inequalities between cells must hold ($K=6$). Every episode starts broken and can be solved in
+$m$ edits, and evaluation uses instances that training never sees.
+
+The quantity the study turns on is the diagnostic, the set of violated constraints
 \begin{equation}
   f(s)=V(s)=\{k : c_k \text{ is violated in } g\}.
 \end{equation}
 It is a deterministic function of the state, which is the point: anything the hint says, the
-model could in principle work out from the grid. The model never sees $s_t$ directly. It sees
-a text observation $o_t$: the constraints and $H$ on the first turn, the current grid on every
-turn, and in some conditions a line after the grid such as \texttt{violated: \{1\}}. The policy
-conditions on the whole conversation, $\pi(a_t\mid o_{0:t},a_{0:t-1})$.
+model could in principle work out from the grid. The policy conditions on the whole
+conversation, $\pi(a_t\mid o_{0:t},a_{0:t-1})$, where each observation $o_t$ is the grid as text
+followed, in some conditions, by a line derived from $f$ (Section~\ref{sec:conditions}).
 
-The second task is $4\times4$ Sudoku with $2\times2$ boxes. The twelve constraints are the
-rows, columns and boxes, a wrong cell breaks the three that contain it, and the model replies
-\texttt{WRITE v r c}. Everything else carries over: the hint lists the violated units, and a
-false hint lists the units a wrong cell elsewhere would break. We train on one wrong cell
-($m=1$), which makes this the harder task for the same model, since the policy has to find the
-one cell at the intersection of three units rather than a column. The Lean extension is
-described in Section~\ref{sec:lean} and Appendix~\ref{sec:extensions}.
+\textit{Sudoku.} The second task is $4\times4$ Sudoku with $2\times2$ boxes. Its twelve
+constraints are the rows, columns and boxes, a wrong cell breaks the three that contain it, and
+the model replies \texttt{WRITE v r c}. The hint lists the violated units, and a false hint
+lists the units a wrong cell elsewhere would break. We train on one wrong cell ($m=1$). This is
+the harder task for the same model, since the policy has to find the one cell where three units
+meet rather than a column. The Lean extension is described in Section~\ref{sec:lean} and
+Appendix~\ref{sec:extensions}.
 
 \subsection{Feedback conditions}
 \label{sec:conditions}

@@ -2,8 +2,9 @@
 
     python -m fbrl.figures --out results/figures
 
-Color marks the training hint wherever it appears (no hint, true, noise); everything else is
-gray, with the x labels or the legend saying what it is.
+Color marks the training hint wherever it appears, in the slide deck's colors (no hint blue,
+true red, noise green, flag purple); everything else is gray, with the x labels or the legend
+saying what it is.
 """
 
 import argparse
@@ -16,8 +17,8 @@ import numpy as np
 from fbrl.errorbars import per_seed, seed_runs
 from fbrl.placement import placement
 
-ARM_COLOR = {"none": "#257de0", "true": "#f47230", "noise": "#00b894"}
-INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
+ARM_COLOR = {"none": "#61AFEF", "true": "#E06C75", "noise": "#98C379", "flag": "#C678DD"}
+INK, INK2, GRID = "#282C34", "#8B93A1", "#E6E8EB"
 DECISION = Path("results/interp/decision")
 
 plt.rcParams.update(
@@ -47,10 +48,11 @@ def save(fig, path: Path):
 
 
 def strip(ax, groups: list[list[float]], labels: list[str], rng):
-    """One gray dot per seed, a black tick at the mean."""
-    for i, values in enumerate(groups):
+    """One dot per seed in its training hint's color, a dark tick at the mean."""
+    for i, (values, label) in enumerate(zip(groups, labels)):
         x = i + rng.uniform(-0.12, 0.12, len(values))
-        ax.scatter(x, values, s=14, color=INK2, alpha=0.8, linewidths=0, zorder=3)
+        color = ARM_COLOR.get(label, INK2)
+        ax.scatter(x, values, s=16, color=color, linewidths=0, zorder=3)
         if values:
             ax.plot([i - 0.25, i + 0.25], [np.mean(values)] * 2, color=INK, lw=1.5)
     ax.set_xticks(range(len(labels)), labels)
