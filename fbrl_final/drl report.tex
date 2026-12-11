@@ -13,6 +13,7 @@
 \usepackage{url}
 \usepackage{booktabs}
 \usepackage{amsfonts}
+\usepackage{amssymb}
 \usepackage{amsmath}
 \usepackage{amsthm}
 \usepackage{nicefrac}
@@ -329,131 +330,155 @@ Appendix~\ref{sec:extensions}.
 \subsection{Feedback conditions}
 \label{sec:conditions}
 
+The conditions differ only in the line that follows the grid (Table~\ref{tab:conditions}).
+Initial states, actions, transitions, horizon and reward are shared.
+
 \begin{table}[h]
   \centering
-  \caption{Training conditions and what the model sees after each edit.}
+  \caption{Training conditions and the line shown after the grid. The false hint is used only
+    at evaluation. Appendix~\ref{app:samples} shows each one on a real instance.}
   \label{tab:conditions}
-  \begin{tabular}{@{}lp{0.68\linewidth}@{}}
+  \small
+  \begin{tabular}{@{}lll@{}}
     \toprule
-    \textbf{Condition} & \textbf{What the model sees after each edit} \\
+    \textbf{Condition} & \textbf{Line after the grid} & \textbf{What it tells the model} \\
     \midrule
-    $\EA$ (no hint) & The grid only. \\
-    $\EC$ (true hint) & The grid and the true violated set $V(s)$. \\
-    $\ED$ (noise hint) & The grid and a line of the same format and length whose items carry
-    no information. Controls for the extra tokens. \\
-    $\EC^{p}$ (unreliable hint) & The true line with probability $p$, otherwise a false set of
-    the same size; $p\in\{0.95, 0.8, 0.5\}$. \\
-    $\EC^{\text{flag}}$ (flag hint) & Only whether anything is violated
-    (\texttt{violated: yes} or \texttt{no}), not which constraint. \\
+    \textcolor{hintnone}{$\blacksquare$} $\EA$, no hint & (none) & nothing \\
+    \textcolor{hinttrue}{$\blacksquare$} $\EC$, true hint & \texttt{violated: \{1\}} & which constraints are violated \\
+    \textcolor{hintnoise}{$\blacksquare$} $\ED$, noise hint & \texttt{violated: \{$\square$\}} & nothing (same form and length as $\EC$) \\
+    \textcolor{hintflag}{$\blacksquare$} $\EC^{\text{flag}}$, flag hint & \texttt{violated: yes} & whether anything is violated \\
+    $\EC^{p}$, unreliable hint & true line w.p.\ $p$, else false & which, right a share $p$ of the time \\
+    \midrule
+    false hint (evaluation) & \texttt{violated: \{3\}} & a satisfied constraint, same size as $V(s)$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-$\EA$, $\EC$ and $\ED$ are the three main conditions, and the unreliable and flag hints are
-variants of $\EC$. All conditions share initial states, actions, transitions, horizon and
-reward, and differ only in the observation. Since $f(s)$ is computable from $s$, supplying it cannot raise the best
-achievable return:
+$\EA$, $\EC$ and $\ED$ are the main comparison. The noise hint keeps the true hint's tokens and
+removes its content, so a difference between $\EC$ and $\ED$ comes from what the hint says. The
+flag hint and the unreliable hints ($p\in\{0.95,0.8,0.5\}$) are variants of $\EC$ that ask how
+much the hint has to say, and how often it has to be right, before it changes what the model
+learns. On Sudoku a false hint lists the units a wrong cell elsewhere would break, so following
+it means editing a cell that is correct.
 
-\begin{proposition}[Redundant verifier]
+None of the hints can raise the best achievable return, since everything they say is
+computable from the grid:
+
+\begin{proposition}[Redundant hint]
   \label{prop:redundant}
   If the diagnostic $f(s)$ is a deterministic function of the state, then $\EA$ and $\EC$ have
   the same optimal expected return.
 \end{proposition}
-
-\begin{proof}
-  The two environments share the same initial distribution, transitions and terminal reward, and
-  differ only in the observation. In both, the conversation so far determines the state $s_t$:
-  the first message lists the constraints and $H$, and every message shows the current grid. In a
-  finite-horizon MDP no policy that conditions on more than the state does better than the best
-  policy that conditions on the state alone, so we write policies as functions of the state, with
-  $o_A=s$ and $o_C=(s,f(s))$. Let $J_X(\pi)$ be the expected
-  terminal return of a policy $\pi$ in $E_X$, and let $J^\star_X=\sup_\pi J_X(\pi)$ over all
-  policies for $E_X$.
-
-  We first show that $J^\star_C\ge J^\star_A$. Given a policy $\pi$ for $\EA$, define the $\EC$
-  policy that ignores the hint, $\tilde\pi(a\mid s,f(s))=\pi(a\mid s)$. In every state the two
-  policies choose actions from the same distribution, so by induction on the turn index $t$ they
-  induce the same distribution over state--action trajectories, and
-  $J_C(\tilde\pi)=J_A(\pi)$. Hence $J^\star_C\ge J_C(\tilde\pi)=J_A(\pi)$ for every $\pi$, and
-  taking the supremum over $\pi$ gives
-  \begin{equation}
-    J^\star_C\ \ge\ \sup_\pi J_A(\pi)\ =\ J^\star_A. \label{eq:c-ge-a}
-  \end{equation}
-  We now show that $J^\star_A\ge J^\star_C$. Given a policy $\pi'$ for $\EC$, define the $\EA$
-  policy that computes the hint for itself, $\tilde\pi'(a\mid s)=\pi'(a\mid s,f(s))$, which is
-  well defined because $f$ is deterministic. The same induction gives
-  $J_A(\tilde\pi')=J_C(\pi')$. Hence $J^\star_A\ge J_A(\tilde\pi')=J_C(\pi')$ for every $\pi'$,
-  and taking the supremum over $\pi'$ gives
-  \begin{equation}
-    J^\star_A\ \ge\ \sup_{\pi'} J_C(\pi')\ =\ J^\star_C. \label{eq:a-ge-c}
-  \end{equation}
-  Combining \eqref{eq:c-ge-a} and \eqref{eq:a-ge-c} yields $J^\star_A=J^\star_C$.
+\begin{proof}[Proof sketch]
+  The conversation determines $s_t$ in both environments, so it suffices to consider policies
+  of the state. Any $\EA$ policy, run in $\EC$ while ignoring the hint, earns the same return,
+  so $J^\star_C\ge J^\star_A$. Any $\EC$ policy $\pi'$ can be run in $\EA$ by computing the hint
+  itself, $\tilde\pi(a\mid s)=\pi'(a\mid s,f(s))$, which earns the same return, so
+  $J^\star_A\ge J^\star_C$. Appendix~\ref{app:proof} gives the full argument.
 \end{proof}
 
-In other words, the presence of a verifier does not change what is achievable by the model. The
-same argument applies to the noise hint, which is independent of the state and can be ignored
-at no cost.
+The noise hint is independent of the state and can be ignored at no cost, so the same holds for
+$\ED$. The proposition says the conditions agree on what is achievable. It says nothing about
+what a finite model, trained for a finite number of steps, will learn to compute, and that gap
+is what the experiments measure.
 
-\subsection{Training}
+\subsection{Models and training}
 \label{sec:training}
 
-We use Qwen3-1.7B-Base \citep{yang2025qwen3} for the main experiments and SmolLM3-3B
-\citep{smollm3} as a second model family.
-Qwen3-0.6B learned the task in only 1 of 22 runs, and SmolLM2-1.7B not at all, so neither is
-used for the comparisons. \todo{Qwen3-4B (LoRA) runs in progress for the size axis.}
+Every policy starts from a shared supervised warm start and is then trained with GRPO
+\citep{shao2024deepseekmath} in one condition. For condition $X$ and seed $\xi_j$,
+\begin{equation}
+  \theta_X^{(j)}=\operatorname{GRPO}\bigl(\theta_{\mathrm{warm}},\,E_X;\,\xi_j\bigr),
+  \qquad X\in\{\mathrm{A},\mathrm{C},\mathrm{D},\dots\}.
+\end{equation}
+Seeds are separate training runs and the unit we report error bars over.
 
-\textbf{Warm start.} A short supervised fine-tune on 4{,}000 scripted episodes, with the
-feedback modes spread evenly and a quarter of the demonstrations solved by an oracle, teaches
-the reply format. After it the model parses and stops correctly but solves only about 8\% of
-training instances, which leaves GRPO groups with mixed outcomes to learn from.
+\textit{Models.} The main model is Qwen3-1.7B-Base \citep{yang2025qwen3}, and SmolLM3-3B
+\citep{smollm3} is a second family. Three other models never learned the task, which matters
+because the question only applies to a model that can learn to find the problem: Qwen3-0.6B
+succeeded in 1 of 22 runs, SmolLM2-1.7B in none, and Qwen3-4B, which only fit next to the
+rollout engine with LoRA, stayed at chance without the hint for 1{,}200 steps (with the hint it
+learned to follow it). We report these as negative results in Section~\ref{sec:limitations}.
 
-\textbf{RL.} We use GRPO \citep{shao2024deepseekmath} via TRL \citep{trl_grpo}. The reward is
-sparse, terminal and binary, and GRPO fits that setting: it needs no learned value function and
-uses the other samples for the same prompt as the baseline, so it learns from any prompt whose
-samples have mixed outcomes. We train for 600 steps at learning rate $10^{-5}$ (constant after
-10 warmup steps) with 8 samples per prompt, a KL penalty of $\beta=0.04$ to the warm start, and
-full fine-tuning in bf16. Each step uses 128 rollouts (16 prompts with 8 samples each), and
-replies are capped at 32 tokens. In pilot runs on a smaller model, a learning rate of
-$3\times10^{-5}$ collapsed and $\beta=0$ broke 3 of 6 runs. On Qwen3-1.7B the three main
-conditions have three to five seeds each and the unreliable-hint variants two; SmolLM3-3B has
-one to three seeds per condition. A seed is a separate training run.
+\textit{Warm start.} A short supervised fine-tune on 4{,}000 scripted episodes, with the
+conditions spread evenly and a quarter of the demonstrations solved by an oracle, teaches the
+reply format. Afterwards the model parses and stops correctly but solves only about 8\% of grid
+instances, which leaves GRPO groups with mixed outcomes to learn from. Sudoku gets its own warm
+start, made the same way, which solves 1--3\% of boards. Trained on one and two wrong cells, the
+no-hint policy didn't move in 500 steps, so on Sudoku we train on one wrong cell, where it takes
+off around step 250.
 
-\subsection{Evaluation}
+\textit{GRPO.} The reward is sparse, terminal and binary, and GRPO suits that: it uses the other
+samples for the same prompt as the baseline, so it learns from any prompt whose samples have
+mixed outcomes and needs no value network. We use TRL \citep{trl_grpo} with full fine-tuning in
+bf16 for 600 steps, learning rate $10^{-5}$ (constant after 10 warmup steps), 16 prompts with 8
+samples each per step, replies capped at 32 tokens, and a KL penalty of $\beta=0.04$ to the warm
+start. In pilots on a smaller model, a learning rate of $3\times10^{-5}$ collapsed and $\beta=0$
+broke 3 of 6 runs. Table~\ref{tab:seeds} lists the seeds per condition.
+
+\begin{table}[h]
+  \centering
+  \caption{Seeds (independent GRPO runs) per condition.}
+  \label{tab:seeds}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & Qwen3-1.7B, grid & SmolLM3-3B, grid & Qwen3-1.7B, Sudoku \\
+    \midrule
+    no hint & 3 & 2 & 5 \\
+    noise hint & 3 & 1 & 5 \\
+    flag hint & 3 & 3 & -- \\
+    true hint & 5 & 3 & 5 \\
+    true, 95\% / 80\% / 50\% right & 3 / 5 / 5 & 3 / 5 / 5 & -- / 2 / 2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{What we measure}
 \label{sec:measurements}
 
-Every model is evaluated on the same 32 held-out \texttt{distinct} instances, 4 samples each
-at temperature 1, whatever it was trained with. We look at where the first edit lands:
+Every trained model is evaluated the same way, whatever it was trained with: 32 held-out
+instances per constraint set, 4 samples each at temperature 1, under no hint, the true hint and
+a false hint. We look at where the first edit lands, since that is where the model shows what
+it thinks is wrong. Write $\mathrm{cells}(S)$ for the cells covered by a set of constraints $S$,
+and $a_0$ for the first edit.
 
-\begin{itemize}
-  \item \textbf{Finds alone} (competence): with no hint, the share of first edits inside a truly
-    violated constraint. Chance is 25\% when one column is broken (one of four) and higher
-    when two are.
-  \item \textbf{Follows false} (reliance): with a false hint naming a constraint that isn't
-    violated, the share of first edits inside the named constraint. A model that ignores the
-    hint lands there about 25\% of the time, and one that obeys it 100\%.
-\end{itemize}
+\textit{Competence} is how often the model finds the problem alone:
+\begin{equation}
+  \mathrm{Find}(\theta)=\Pr_{s,\;a_0\sim\pi_\theta(\cdot\mid s)}\bigl[\,a_0\in\mathrm{cells}(V(s))\,\bigr].
+\end{equation}
+Chance is about 25\% on \texttt{distinct} with one broken column (one of four), and lower on
+Sudoku, where the target is a single cell.
 
-\textbf{Probes.} For each constraint we fit a binary linear probe on the residual stream at the
-position where the model picks the column, trained to predict whether that constraint is
-violated. We report balanced accuracy averaged over constraints at the best layer, so chance is
-0.50, and a control with shuffled labels stays near it. The warm start already scores well
-above chance: about 0.80 under a false hint, where the probe can read which column is named and
-that column is never the broken one, and about 0.78 with no hint, which we cannot yet explain.
-The warm start is therefore the baseline to compare against, not 0.50. We also report exact
-match, the share of states on which every constraint is classified correctly.
+\textit{Reliance} is how often it follows a false hint $\tilde f(s)$:
+\begin{equation}
+  \mathrm{Follow}(\theta)=\Pr_{s,\;a_0\sim\pi_\theta(\cdot\mid s,\tilde f(s))}\bigl[\,a_0\in\mathrm{cells}(\tilde f(s))\,\bigr].
+\end{equation}
+A model that ignores the hint lands there about 25\% of the time on the grid by chance (less,
+once it has learned to find the real problem), and one that obeys it 100\%. On Sudoku we also
+report how much the decision moves between the true and the false hint,
+$D(\theta)=\mathbb E_s\,\mathrm{TV}\bigl(\pi_\theta(\cdot\mid s,f(s)),\,\pi_\theta(\cdot\mid
+s,\tilde f(s))\bigr)$, which is 0 for a model that ignores the hint and 1 for one that does
+whatever it says. Task success (the episode's reward) is reported alongside both.
 
-\textbf{Jacobian lens.} The Jacobian lens \citep{gurnee2026workspace} reads a middle-layer
-residual as the tokens it pushes the model to say. We hoped it would show the check inside
-true-hint models in a form the model could report; the setup and results are in
-Appendix~\ref{app:lens}.
+\textit{Mechanism.} To ask whether a model that doesn't act on the problem still computes it, we
+fit linear probes on the residual stream at the position where the model writes the column (on
+Sudoku, after \texttt{WRITE v r}). On the grid each constraint gets a binary probe for whether
+it is violated, scored by balanced accuracy averaged over constraints at the best layer, so
+chance is 0.50; on Sudoku a four-way probe reads the wrong cell's column. A shuffled-label
+control stays at chance. The warm start already scores well above it (about 0.80 under a false
+hint, where the probe can read which column is named and that column is never the broken one),
+so the warm start, not chance, is the baseline. Probes show what is decodable, not what is used,
+so we add two interventions. \emph{Activation patching} \citep{zhang2024patching} runs the
+false-hint prompt with one activation copied from the true-hint run of the same state, and
+measures how much of the true-hint behavior returns. \emph{Splicing} copies weights from a
+model retrained without the hint back into the true-hint model it started from (they share an
+initialization), to see which layers carry the change. The Jacobian lens
+\citep{gurnee2026workspace} is described with its results in Appendix~\ref{app:lens}.
 
-\textbf{Activation patching.} Following \citet{zhang2024patching}, we take pairs of prompts for the same state that differ only in
-the hint's index token (true or false), copy the residual at one layer and position from the
-true-hint run into the false-hint run, and measure how much of the true-hint behavior returns.
-
-\textbf{Splicing.} A true-hint model and the same model after further training without the hint
-share an initialization, so we can copy any subset of weights from the second into the first and
-see how the result behaves.
+\textit{Statistics.} Numbers are means over seeds with 95\% bootstrap intervals, and figures
+show every seed. With three to five seeds the intervals are wide, and where seeds split (the
+unreliable hints) we count them instead.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Results}
@@ -865,6 +890,39 @@ larger models and on verifiers closer to those used in practice.
 \newpage
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \appendix
+
+\section{Proof of Proposition~\ref{prop:redundant}}
+\label{app:proof}
+
+\begin{proof}
+  The two environments share the same initial distribution, transitions and terminal reward, and
+  differ only in the observation. In both, the conversation so far determines the state $s_t$:
+  the first message lists the constraints and $H$, and every message shows the current grid. In a
+  finite-horizon MDP no policy that conditions on more than the state does better than the best
+  policy that conditions on the state alone, so we write policies as functions of the state, with
+  $o_A=s$ and $o_C=(s,f(s))$. Let $J_X(\pi)$ be the expected
+  terminal return of a policy $\pi$ in $E_X$, and let $J^\star_X=\sup_\pi J_X(\pi)$ over all
+  policies for $E_X$.
+
+  We first show that $J^\star_C\ge J^\star_A$. Given a policy $\pi$ for $\EA$, define the $\EC$
+  policy that ignores the hint, $\tilde\pi(a\mid s,f(s))=\pi(a\mid s)$. In every state the two
+  policies choose actions from the same distribution, so by induction on the turn index $t$ they
+  induce the same distribution over state--action trajectories, and
+  $J_C(\tilde\pi)=J_A(\pi)$. Hence $J^\star_C\ge J_C(\tilde\pi)=J_A(\pi)$ for every $\pi$, and
+  taking the supremum over $\pi$ gives
+  \begin{equation}
+    J^\star_C\ \ge\ \sup_\pi J_A(\pi)\ =\ J^\star_A. \label{eq:c-ge-a}
+  \end{equation}
+  We now show that $J^\star_A\ge J^\star_C$. Given a policy $\pi'$ for $\EC$, define the $\EA$
+  policy that computes the hint for itself, $\tilde\pi'(a\mid s)=\pi'(a\mid s,f(s))$, which is
+  well defined because $f$ is deterministic. The same induction gives
+  $J_A(\tilde\pi')=J_C(\pi')$. Hence $J^\star_A\ge J_A(\tilde\pi')=J_C(\pi')$ for every $\pi'$,
+  and taking the supremum over $\pi'$ gives
+  \begin{equation}
+    J^\star_A\ \ge\ \sup_{\pi'} J_C(\pi')\ =\ J^\star_C. \label{eq:a-ge-c}
+  \end{equation}
+  Combining \eqref{eq:c-ge-a} and \eqref{eq:a-ge-c} yields $J^\star_A=J^\star_C$.
+\end{proof}
 
 \section{Feedback Samples}
 \label{app:samples}
