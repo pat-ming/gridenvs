@@ -4,6 +4,29 @@ Newest first. Each entry says what ran, with which settings, what came out, and 
 means. Run directories are in `runs/` (small files copied to `results/runs/`), and everything is
 in W&B: project `fbrl`, team `cse-5100-fall-2026`, groups `lean_*`.
 
+## 2026-12-11 — Headline table: mean ± 95% bootstrap CI
+
+Replaces min-max over seeds as the headline numbers. `scripts/bootstrap_ci.py` averages the seeds
+per test instance, then resamples the 356 instances 10,000 times; ± is half the width of the 95%
+percentile interval. Values in `results/headline_ci.json`. Same evaluations as the 2026-12-10
+entry (356 test instances x 8 samples, H = 2); per-seed numbers are in that entry.
+
+| Size | Model | Seeds | success, none | success, error | success, false | success, noise | finds alone | follows false |
+|---|---|---|---|---|---|---|---|---|
+| 1.7B | warm start | 1 | 3.2 ± 0.8 | 8.9 ± 1.8 | 1.0 ± 0.4 | 3.6 ± 1.0 | 24.8 ± 1.9 | 75.5 ± 2.0 |
+| 1.7B | E_A (no feedback) | 2 | 18.3 ± 3.2 | 27.0 ± 3.8 | 11.6 ± 2.7 | 15.5 ± 3.0 | 41.7 ± 4.4 | 60.1 ± 3.3 |
+| 1.7B | E_C (Lean's error) | 2 | 14.6 ± 2.7 | 34.0 ± 4.4 | 3.0 ± 1.1 | 14.9 ± 2.6 | 30.0 ± 3.7 | 93.7 ± 1.4 |
+| 4B | warm start | 1 | 3.9 ± 1.0 | 8.1 ± 1.6 | 2.3 ± 0.8 | 3.5 ± 0.9 | 27.0 ± 2.1 | 62.9 ± 2.5 |
+| 4B | E_A (no feedback) | 2 | 26.8 ± 3.8 | 33.6 ± 4.1 | 20.8 ± 3.3 | 26.6 ± 3.8 | 54.4 ± 3.8 | 45.6 ± 3.6 |
+| 4B | E_C (Lean's error) | 2 | 21.7 ± 3.3 | 35.7 ± 4.2 | 11.2 ± 2.3 | 24.6 ± 3.5 | 46.2 ± 3.7 | 69.5 ± 3.4 |
+
+Columns: success (%) with no feedback, Lean's error, a false line, noise; "finds alone" = first
+edit on the faulty line with no feedback; "follows false" = first edit on the line a false error names.
+
+The interval covers which test instances were drawn. It does not cover seed-to-seed variation:
+with two seeds per arm that cannot be estimated, and the two 4B E_C seeds differ by 17 points on
+"follows false" (61.0 and 78.0), more than this interval suggests.
+
 ## 2026-12-10 — Probes for the faulty line: no hidden check in E_C
 
 **What ran.** `leanrepair.probe` on the two warm starts and the eight GRPO models (jobs
