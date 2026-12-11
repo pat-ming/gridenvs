@@ -20,6 +20,14 @@
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{enumitem}
+\usepackage{tikz}
+% Colors from the slide deck: one per training condition, plus ink and gray.
+\definecolor{hintnone}{HTML}{61AFEF}
+\definecolor{hinttrue}{HTML}{E06C75}
+\definecolor{hintnoise}{HTML}{98C379}
+\definecolor{hintflag}{HTML}{C678DD}
+\definecolor{ink}{HTML}{282C34}
+\definecolor{inkgray}{HTML}{8B93A1}
 \raggedbottom
 
 \newtheorem{proposition}{Proposition}
@@ -110,21 +118,62 @@ whether outcome reward produces the reasoning its designers intended
 \citep{yu2026outcome,gu2026trajectory}.) We train with and without the hint and ask three
 questions of the result:
 \begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt]
-  \item With no hint, can it still tell what is wrong?
-  \item Given a hint that contradicts the state, does it notice?
-  \item If it fails both, is the ability gone, or is the answer still computed inside and left
-    unused?
+  \item \textit{Competence.} With no hint, can it still tell what is wrong?
+  \item \textit{Reliance.} Given a hint that contradicts the state, does it notice?
+  \item \textit{Mechanism.} If it fails both, is the ability gone, or is the answer still
+    computed inside and left unused?
 \end{enumerate}
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{fig_overview.png}
-  \caption{\small Overview. (a) The model repairs a $4\times4$ grid one cell per turn and is rewarded
-    only if every constraint holds at the end. (b) From a shared warm start, GRPO is run under
-    one of three conditions that differ only in the line shown after the grid: nothing, the true
-    violated set, or a noise line of the same form. (c) Every trained model gets the same two
-    tests: with no hint, does its first edit land in the broken column, and with a false hint,
-  does it land in the column the hint names?}
+  \begin{tikzpicture}[
+      font=\footnotesize,
+      cell/.style={draw=inkgray, minimum size=0.46cm, inner sep=0pt, font=\footnotesize\ttfamily},
+      hint/.style={draw=#1, line width=0.8pt, rounded corners=2pt, minimum width=3.9cm,
+        minimum height=0.62cm, align=left, inner sep=3pt},
+      lab/.style={font=\footnotesize\bfseries, text=ink, anchor=west},
+    ]
+    % (a) the task
+    \node[lab] at (0,3.2) {(a) Repair the grid};
+    \foreach \row [count=\r from 0] in {{0,2,1,7},{5,1,3,1},{4,3,2,0},{1,3,4,2}} {
+      \foreach \v [count=\c from 0] in \row {
+        \ifnum\c=1
+          \node[cell, fill=hinttrue!18] at (0.5+0.46*\c, 2.3-0.46*\r) {\v};
+        \else
+          \node[cell] at (0.5+0.46*\c, 2.3-0.46*\r) {\v};
+        \fi
+      }
+    }
+    \foreach \c in {0,...,3} \node[font=\scriptsize\ttfamily, text=inkgray] at (0.5+0.46*\c, 2.75) {c\c};
+    \node[align=left, anchor=north west, text width=3.7cm] at (0,0.75)
+      {every column must hold four different values; column 1 holds 3 twice.\\[2pt]
+       One edit per turn: \texttt{EDIT r c v}. Reward 1 only if all columns hold at the end.};
+
+    % (b) three training conditions
+    \node[lab] at (4.2,3.2) {(b) Train with one line after the grid};
+    \node[hint=hintnone, anchor=north west] (A) at (4.3,2.75)
+      {\textbf{no hint}\quad \textcolor{inkgray}{(nothing)}};
+    \node[hint=hinttrue, anchor=north west] (C) at (4.3,1.95)
+      {\textbf{true hint}\quad \texttt{violated: \{1\}}};
+    \node[hint=hintnoise, anchor=north west] (D) at (4.3,1.15)
+      {\textbf{noise hint}\quad \texttt{violated: \{$\square$\}}};
+    \node[align=left, anchor=north west, text width=4.1cm] at (4.2,0.3)
+      {Same warm start, same reward, GRPO for 600 steps. The hint is a function of the grid, so
+       it can't raise the best achievable return.};
+
+    % (c) two tests
+    \node[lab] at (9.0,3.2) {(c) Test every trained model twice};
+    \node[hint=ink, anchor=north west, minimum width=4.6cm, minimum height=1.0cm] at (9.1,2.75)
+      {\textbf{no hint}: does its first edit land\\ in column 1? \textcolor{inkgray}{(finds alone)}};
+    \node[hint=ink, anchor=north west, minimum width=4.6cm, minimum height=1.0cm] at (9.1,1.55)
+      {\texttt{violated: \{3\}}, \textbf{a false hint}: does it\\ edit column 3? \textcolor{inkgray}{(follows false)}};
+    \node[align=left, anchor=north west, text width=4.7cm] at (9.0,0.3)
+      {Column 3 is fine, so following the hint means ignoring what the grid shows.};
+  \end{tikzpicture}
+  \caption{\small Setup. (a) The grid task. (b) From a shared warm start, GRPO runs under
+    conditions that differ only in the line shown after the grid. (c) Every trained model gets
+    the same two tests, which measure whether it can find the problem alone and whether it
+    notices a false hint.}
   \label{fig:overview}
 \end{figure}
 
