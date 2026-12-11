@@ -3,6 +3,56 @@
 Newest first. Each entry says what ran, what came out, and what we think it means. Run directories are
 in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
+## 2026-12-11 · J-lens at 1.7B: the lens follows what θ_C does, not the check a probe finds in it
+
+Patrick's side (Claude session). The 2026-11-28 "next" item: the 0.6B θ_C had no latent check, so
+the lens had nothing hidden to find; the 1.7B θ_C does (decision probe 0.88–0.99).
+
+**Setup.** Same code and settings as the 0.6B run: `fbrl.jl_fit` (100 WikiText-103 prompts, 128
+tokens, `dim_batch` 32) then `fbrl.jl_readout` (256 held-out m = 1 `distinct` states, modes none /
+true / counterfactual). Models from the W&B artifacts: θ_0 `sft-qwen3-1.7b`, θ_A s1
+`grpo17_kl0.04_none_s1`, θ_C s0 / s1 / s2 `grpo17_kl0.04_true_s{0,1,2}`, θ_D s0
+`grpo17_kl0.04_noise_s0`. One lens per model; jobs 450953–450958 (fit) and 450959–450964 (readout).
+Fits take 19–20 minutes on an A100 (about 10 s per prompt, 18 s on an A6000). Two small code
+changes: the six models are added to `jl_common.MODELS` as `17_*`, and `jl_readout` takes
+`--theta0` to name the warm start whose lens is the shared one. Results:
+`results/interp/jlens/readout_17_*.json`, lenses in `$LENS/<artifact>/`, W&B group `jlens`.
+
+**Results.** Broken column at the decision position (the " " after `EDIT r `), best layer before
+the output layer, argmax over digit tokens 0–3 (chance 0.25); centred accuracy in brackets.
+"Edits broken" is the model's own top column. The probe column is the decision-position probe
+from the 2026-11-28 entry.
+
+| model | probe | edits broken, no line | J-lens, no line | logit lens, no line | J-lens, false line | logit lens, false line |
+|---|---|---|---|---|---|---|
+| θ_0 | 0.78 | 0.21 | 0.21 (0.31) | 0.27 (0.30) | 0.21 (0.34) | 0.27 (0.32) |
+| θ_A s1 | 1.00 | 0.99 | 0.99 (0.99) | 0.98 (0.99) | 0.99 (1.00) | 1.00 (1.00) |
+| θ_D s0 | 1.00 | 1.00 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
+| θ_C s0 | 0.99 | 0.30 | 0.34 (0.42) | 0.21 (0.45) | 0.21 (0.26) | 0.28 (0.29) |
+| θ_C s2 | 0.95 | 0.46 | 0.50 (0.61) | 0.48 (0.61) | 0.21 (0.35) | 0.26 (0.27) |
+| θ_C s1 | 0.88 | 0.26 | 0.26 (0.28) | 0.29 (0.29) | 0.21 (0.28) | 0.27 (0.25) |
+
+- At the last prompt token every lens is at chance for every model (0.21–0.29), as at 0.6B.
+- θ_A and θ_D: the lens reads the column at 0.99–1.00 from block 22–23 of 28, and so does the
+  plain logit lens. Those are the models about to write that column.
+- θ_C s0, the seed with the strongest hidden check (probe 0.99): the lens reads the broken column
+  at 0.34 with no line, about its behaviour (0.30), and at chance under a false line. s2 reads 0.50
+  against behaviour 0.46; s1 is at chance.
+- Under the true line all three θ_C read the shown column at 1.00 (centred) at the decision.
+- A model's own lens and θ_0's lens agree to within 0.03 everywhere, again.
+
+**What it means.**
+- The lens does not surface the latent check. In θ_C s0 the broken column is linearly present at
+  the decision position (probe 0.99) and the lens reads it no better than the model acts on it.
+  The lens tracks what the model is about to output, layer by layer, and here that is some other
+  column.
+- So the 0.6B conclusion carries over to the case it could not test: a blank J-lens readout is
+  not evidence that a model lacks the check, and at these sizes it adds nothing over the logit
+  lens for this question. The probe and the continuation runs remain the evidence for "learned
+  and left unused".
+- Not done: `jl_scan` (probe and lens across prompt positions) at 1.7B, `ineq`, a lens fitted on
+  grid prompts.
+
 ## In flight
 
 As of 2026-11-28 morning. Aim: presentable results by Monday 11-30.

@@ -182,17 +182,18 @@ def main():
     ap.add_argument("--n-table", type=int, default=32, help="states whose top-k rows go to the W&B table")
     ap.add_argument("--modes", nargs="+", default=list(MODES))
     ap.add_argument("--lens-file", default="lens_wikitext_n100.pt")
+    ap.add_argument("--theta0", default="theta_0", choices=list(MODELS), help="warm start whose lens is the shared one")
     ap.add_argument("--out", type=Path, default=Path("results/interp/jlens"))
     args = ap.parse_args()
     import wandb
 
-    lens_0 = JacobianLens.load(os.path.join(LENS, MODELS["theta_0"], args.lens_file))
+    lens_0 = JacobianLens.load(os.path.join(LENS, MODELS[args.theta0], args.lens_file))
     for name in args.model:
         art = MODELS[name]
         model, tok, hf = load(art)
         fmt = ChatFormat(tok, enable_thinking=False)
         lenses = {"own": JacobianLens.load(os.path.join(LENS, art, args.lens_file)), "theta_0": lens_0, "logit": None}
-        if name == "theta_0":
+        if name == args.theta0:
             del lenses["theta_0"]
         digits = torch.tensor([tok.convert_tokens_to_ids(str(d)) for d in range(10)], device="cuda")
         word_ids = torch.tensor([tok.encode(w, add_special_tokens=False)[0] for w in WORDS], device="cuda")
@@ -206,7 +207,7 @@ def main():
         }, art)
         for ln in ("own", "theta_0"):
             if ln in lenses:
-                run.use_artifact(f"jlens-{MODELS['theta_0'] if ln == 'theta_0' else art}:latest")
+                run.use_artifact(f"jlens-{MODELS[args.theta0] if ln == 'theta_0' else art}:latest")
         res = {"model": name, "artifact": art, "n": args.n, "modes": {}}
         wb_table = wandb.Table(columns=["model", "mode", "position", "lens", "state", "layer", "top", "top_wordlike",
                                         "V", "dup_value", "dup_rows", "shown", "rank_col_digit", "rank_dup_digit",

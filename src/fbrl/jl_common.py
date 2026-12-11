@@ -18,6 +18,13 @@ MODELS = {
     "theta_C_s0": "grpo_kl0.04_true_s0",
     "theta_D_s0": "grpo_kl0.04_noise_s0",
     "theta_D_s1_kl0.1": "grpo_kl0.1_noise_s1",
+    # Qwen3-1.7B (2026-12-11): read these with `--theta0 17_theta_0`
+    "17_theta_0": "sft-qwen3-1.7b",
+    "17_theta_A_s1": "grpo17_kl0.04_none_s1",
+    "17_theta_C_s0": "grpo17_kl0.04_true_s0",
+    "17_theta_C_s1": "grpo17_kl0.04_true_s1",
+    "17_theta_C_s2": "grpo17_kl0.04_true_s2",
+    "17_theta_D_s0": "grpo17_kl0.04_noise_s0",
 }
 
 
