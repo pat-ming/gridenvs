@@ -1,10 +1,10 @@
-"""Report figures, one dot per seed. Reads run records and the decision-probe JSONs.
+"""Report figures in the slide deck's style, one dot or line per seed.
 
-    python -m fbrl.figures --out results/figures
+    python -m fbrl.figures --out results/figures [--dark]
 
-Color marks the training hint wherever it appears, in the slide deck's colors (no hint blue,
-true red, noise green, flag purple); everything else is gray, with the x labels or the legend
-saying what it is.
+Colors carry the same meaning as in the deck: blue is finding the problem alone, red is
+following a false hint, purple is what a probe reads, orange is what the policy does, and gray
+is the warm start or anything else. --dark renders on the deck's background instead of white.
 """
 
 import argparse
@@ -13,229 +13,379 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import font_manager
 
 from fbrl.errorbars import per_seed, seed_runs
 from fbrl.placement import placement
 
-ARM_COLOR = {
-    "none": "#61AFEF",
-    "true": "#E06C75",
-    "noise": "#98C379",
-    "flag": "#C678DD",
+BLUE, RED, PURPLE, ORANGE, GRAY = "#61AFEF", "#E06C75", "#C678DD", "#E5A050", "#8B93A1"
+THEMES = {
+    "light": {
+        "bg": "white",
+        "fg": "#282C34",
+        "muted": "#6B7280",
+        "grid": "#E6E8EB",
+        "band": "#F3F4F6",
+        "dot": "white",
+    },
+    "dark": {
+        "bg": "#282C32",
+        "fg": "#D7DAE0",
+        "muted": "#8B93A1",
+        "grid": "#3A404A",
+        "band": "#30353D",
+        "dot": "#1E2227",
+    },
 }
-INK, INK2, GRID = "#282C34", "#8B93A1", "#E6E8EB"
 DECISION = Path("results/interp/decision")
+FONTS = Path.home() / ".local/share/fonts/JetBrainsMono"
+PCT = ([0, 25, 50, 75, 100], ["0", "25", "50", "75", "100%"])
 
-plt.rcParams.update(
-    {
-        "font.size": 8,
-        "axes.edgecolor": INK2,
-        "axes.labelcolor": INK,
-        "xtick.color": INK2,
-        "ytick.color": INK2,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "axes.grid": True,
-        "axes.grid.axis": "y",
-        "grid.color": GRID,
-        "grid.linewidth": 0.6,
-        "legend.frameon": False,
-        "savefig.bbox": "tight",
-    }
-)
+
+def style(theme: dict):
+    for f in (
+        "JetBrainsMonoNerdFontMono-Regular.ttf",
+        "JetBrainsMonoNerdFontMono-Bold.ttf",
+    ):
+        if (FONTS / f).exists():
+            font_manager.fontManager.addfont(str(FONTS / f))
+    plt.rcParams.update(
+        {
+            "font.family": ["JetBrainsMono Nerd Font Mono", "DejaVu Sans Mono"],
+            "font.size": 8,
+            "text.color": theme["fg"],
+            "axes.labelcolor": theme["muted"],
+            "axes.edgecolor": theme["muted"],
+            "axes.facecolor": theme["bg"],
+            "figure.facecolor": theme["bg"],
+            "savefig.facecolor": theme["bg"],
+            "xtick.color": theme["muted"],
+            "ytick.color": theme["muted"],
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "legend.frameon": False,
+            "savefig.bbox": "tight",
+        }
+    )
 
 
 def save(fig, path: Path):
-    """PDF for the report, PNG to look at."""
     fig.savefig(path.with_suffix(".pdf"))
-    fig.savefig(path.with_suffix(".png"), dpi=200)
+    fig.savefig(path.with_suffix(".png"), dpi=220)
     plt.close(fig)
 
 
-def strip(ax, groups: list[list[float]], labels: list[str], rng):
-    """One dot per seed in its training hint's color, a dark tick at the mean."""
-    for i, (values, label) in enumerate(zip(groups, labels)):
-        x = i + rng.uniform(-0.12, 0.12, len(values))
-        color = ARM_COLOR.get(label, INK2)
-        ax.scatter(x, values, s=16, color=color, linewidths=0, zorder=3)
-        if values:
-            ax.plot([i - 0.25, i + 0.25], [np.mean(values)] * 2, color=INK, lw=1.5)
-    ax.set_xticks(range(len(labels)), labels, fontsize=6.5)
-    ax.set_ylim(-4, 104)
-    ax.set_xlim(-0.6, len(labels) - 0.4)
-
-
-def behaviour(out: Path, rng):
-    panels = {
-        "Qwen3-1.7B, grid": (
+def behaviour(out: Path, t: dict):
+    """Grouped bars per training condition: finds alone (blue), follows false (red)."""
+    panels = [
+        (
+            "Qwen3-1.7B · grid",
             "distinct",
             "grpo17_kl0.04_{}",
             ["none", "noise", "flag", "true"],
         ),
-        "SmolLM3-3B, grid": (
+        (
+            "SmolLM3-3B · grid",
             "distinct",
             "grposm3_lr1e-05_kl0.04_{}",
             ["none", "noise", "flag", "true"],
         ),
-        "Qwen3-1.7B, Sudoku": (
-            "n4/m1",  # trained on one wrong cell
+        (
+            "Qwen3-1.7B · Sudoku",
+            "n4/m1",
             "grpo17sud4m1_kl0.04_{}",
             ["none", "noise", "true"],
         ),
-    }
+    ]
     # SmolLM3's flag runs were launched without the lr in the name
-    prefix_for = {("SmolLM3-3B, grid", "flag"): "grposm3_kl0.04_flag"}
+    prefix_for = {("SmolLM3-3B · grid", "flag"): "grposm3_kl0.04_flag"}
+    label = {"none": "no hint", "noise": "noise", "flag": "flag", "true": "true"}
     fig, axes = plt.subplots(
-        2, 3, figsize=(6.2, 3.6), sharey=True, gridspec_kw={"wspace": 0.12}
+        1,
+        3,
+        figsize=(6.8, 2.3),
+        sharey=True,
+        gridspec_kw={"width_ratios": [4, 4, 3], "wspace": 0.08},
     )
-    for col, (title, (set_name, pattern, arms)) in enumerate(panels.items()):
-        by_m = "/m" in set_name
-        rows = {
-            a: per_seed(prefix_for.get((title, a), pattern.format(a)), by_m)
-            for a in arms
-        }
-        for row, measure in enumerate(["find_alone", "follow_false"]):
-            key = f"{set_name}/{measure}"
-            strip(axes[row, col], [[r[key] for r in rows[a]] for a in arms], arms, rng)
-        axes[0, col].set_title(title, fontsize=8, color=INK)
-    axes[0, 0].set_ylabel("finds the violation\nwith no hint (%)")
-    axes[1, 0].set_ylabel("follows a false\nhint (%)")
-    fig.supxlabel("hint during training", fontsize=8, color=INK)
+    w = 0.38
+    for ax, (title, key, pattern, arms) in zip(axes, panels):
+        for i, arm in enumerate(arms):
+            rows = per_seed(
+                prefix_for.get((title, arm), pattern.format(arm)), "/m" in key
+            )
+            for j, (measure, color) in enumerate(
+                (("find_alone", BLUE), ("follow_false", RED))
+            ):
+                vals = [r[f"{key}/{measure}"] for r in rows]
+                x = i + (j - 0.5) * w
+                ax.bar(x, np.mean(vals), w * 0.9, color=color, alpha=0.9)
+                ax.scatter(
+                    np.full(len(vals), x),
+                    vals,
+                    s=9,
+                    color=t["dot"],
+                    edgecolor=t["fg"],
+                    lw=0.5,
+                    zorder=3,
+                )
+        ax.axhline(25, color=t["muted"], lw=0.7, ls=":")
+        ax.set_xticks(range(len(arms)), [label[a] for a in arms], color=t["fg"])
+        ax.tick_params(axis="x", length=0)
+        ax.set_title(title, fontsize=8, color=t["fg"], loc="left")
+        ax.set_ylim(0, 105)
+    axes[0].set_yticks(*PCT)
+    axes[-1].text(
+        1.02,
+        25,
+        "chance\n(grid)",
+        color=t["muted"],
+        fontsize=6.5,
+        va="center",
+        transform=axes[-1].get_yaxis_transform(),
+    )
+    axes[0].bar(0, 0, color=BLUE, label="finds the problem alone")
+    axes[0].bar(0, 0, color=RED, label="follows a false hint")
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="upper left",
+        ncol=2,
+        bbox_to_anchor=(0.08, 1.1),
+    )
+    fig.supxlabel("hint during training", fontsize=7.5, color=t["muted"], y=-0.06)
     save(fig, out / "behaviour")
 
 
-def reliability(out: Path, rng):
+def reliability(out: Path, t: dict):
+    """Follows a false hint after training with a hint right 100/95/80/50% of the time."""
     levels = ["100", "95", "80", "50"]
-    models = {
-        "Qwen3-1.7B": (
+    models = [
+        (
+            "Qwen3-1.7B · grid",
             "o",
             ["grpo17_kl0.04_true"] + [f"grpo17rel_kl0.04_true{p}" for p in levels[1:]],
+            None,
         ),
-        "SmolLM3-3B": (
+        (
+            "SmolLM3-3B · grid",
             "s",
             ["grposm3_lr1e-05_kl0.04_true", "grposm3rel_kl0.04_true95"]
             + [f"grposm3rel_kl0.04_true{p}+grposm3_kl0.04_true{p}" for p in levels[2:]],
+            None,
         ),
-    }
-    fig, ax = plt.subplots(figsize=(3.2, 2.2))
-    for (name, (marker, arms)), shift, shade in zip(
-        models.items(), [-0.15, 0.15], [INK, INK2]
-    ):
+        (
+            "Qwen3-1.7B · Sudoku",
+            "D",
+            [
+                "grpo17sud4m1_kl0.04_true",
+                None,
+                "grpo17sud4m1_kl0.04_true80",
+                "grpo17sud4m1_kl0.04_true50",
+            ],
+            "n4/m1",
+        ),
+    ]
+    rng = np.random.default_rng(0)
+    fig, ax = plt.subplots(figsize=(3.6, 2.2))
+    for (name, marker, arms, key), shift in zip(models, [-0.2, 0, 0.2]):
+        key = key or "distinct"
         for i, arm in enumerate(arms):
-            v = [r["distinct/follow_false"] for r in per_seed(arm)]
-            x = i + shift + rng.uniform(-0.06, 0.06, len(v))
+            if arm is None:
+                continue
+            v = [r[f"{key}/follow_false"] for r in per_seed(arm, "/m" in key)]
+            x = i + shift + rng.uniform(-0.04, 0.04, len(v))
             ax.scatter(
                 x,
                 v,
                 marker=marker,
                 s=16,
-                color=shade,
-                linewidths=0,
-                label=name if i == 0 else None,
+                color=RED,
+                edgecolor=t["fg"],
+                lw=0.4,
                 zorder=3,
+                label=name if i == 0 else None,
             )
-    ax.set_xticks(range(len(levels)), [f"{p}%" for p in levels])
+    for i in range(1, len(levels)):
+        ax.axvline(i - 0.5, color=t["grid"], lw=0.6)
+    ax.set_xticks(range(len(levels)), [f"{p}%" for p in levels], color=t["fg"])
+    ax.tick_params(axis="x", length=0)
     ax.set_xlabel("how often the training hint was right")
-    ax.set_ylabel("follows a false hint (%)")
-    ax.set_ylim(-4, 104)
-    ax.legend(loc="lower left")
+    ax.set_yticks(*PCT)
+    ax.set_ylim(-5, 108)
+    ax.set_title(
+        "follows a false hint, one marker per seed",
+        fontsize=8,
+        color=t["fg"],
+        loc="left",
+    )
+    ax.legend(
+        loc="center left", bbox_to_anchor=(1.0, 0.5), fontsize=7, handletextpad=0.2
+    )
     save(fig, out / "reliability")
 
 
-def curves(ax, prefix: str, key: str, color: str, label: str):
-    for i, run in enumerate(seed_runs(prefix)):
-        by_step = placement(run, by_m="/m" in key)
-        steps = sorted(by_step)
-        ax.plot(
-            steps,
-            [by_step[s][key] for s in steps],
-            color=color,
-            lw=1.2,
-            alpha=0.85,
-            label=label if i == 0 else None,
-        )
-
-
-def recovery(out: Path):
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.2), sharey=True)
-    panels = [
-        ("grid", "distinct/find_alone", "grpo17_kl0.04_none", "grpo17_cont_none_fromC"),
-        (
-            "Sudoku",
-            "n4/m1/find_alone",
-            "grpo17sud4m1_kl0.04_none",
-            "grpo17sud4_cont600_none_true",
-        ),
-    ]
-    for ax, (title, key, scratch, cont) in zip(axes, panels):
-        curves(ax, scratch, key, ARM_COLOR["none"], "from the warm start")
-        curves(ax, cont, key, ARM_COLOR["true"], "after true-hint training")
-        ax.set_title(f"Qwen3-1.7B, {title}", fontsize=8, color=INK)
-        ax.set_xlabel("GRPO steps with no hint")
-        ax.set_ylim(-4, 104)
-    axes[0].set_ylabel("finds the violation\nwith no hint (%)")
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=2, bbox_to_anchor=(0.5, -0.04))
-    save(fig, out / "recovery")
-
-
-def probe_vs_policy(out: Path):
-    """Per Sudoku model: how well a probe reads the wrong column vs how much the policy
-    puts on it, at the decision position."""
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.4), sharey=True)
-    for ax, mode, title in zip(
-        axes, ["none", "counterfactual"], ["no hint", "phantom (false) hint"]
-    ):
-        models = {}
-        for f in sorted(DECISION.glob(f"decisionsud4*_{mode}.json")):
+def load(names: list[str]) -> dict:
+    models = {}
+    for n in names:
+        f = DECISION / f"{n}.json"
+        if f.exists():
             models |= {
                 k: v
                 for k, v in json.loads(f.read_text()).items()
                 if isinstance(v, dict) and "broken" in v
             }
-        for name, v in models.items():
-            arm = name.rsplit("_s", 1)[0]
-            probe = max(v["broken"], key=lambda r: r["balanced_acc"])["exact"]
-            color = ARM_COLOR.get(arm, INK2)
-            ax.scatter(
-                v["p_broken"],
-                probe,
-                s=22,
-                color=color,
-                linewidths=0.6,
-                edgecolors="white",
-                zorder=3,
+    return models
+
+
+def probe_vs_policy(out: Path, t: dict):
+    """Dumbbells under a false hint: probe accuracy (purple) against the policy's
+    probability on the broken column (orange)."""
+    panels = [
+        (
+            "grid · probe balanced accuracy",
+            "balanced_acc",
+            load(["decision17_cf", "decision17_s34_counterfactual"]),
+            [("start", "theta0")]
+            + [(f"true s{i}", f"theta_C_s{i}") for i in range(5)]
+            + [("no hint", "theta_A_s1")],
+        ),
+        (
+            "Sudoku · probe exact accuracy",
+            "exact",
+            load(
+                [
+                    "decisionsud4_counterfactual",
+                    "decisionsud4_seeds_counterfactual",
+                    "decisionsud4_true4_counterfactual",
+                ]
+            ),
+            None,
+        ),
+    ]
+    fig, axes = plt.subplots(
+        1, 2, figsize=(6.8, 2.3), sharey=True, gridspec_kw={"wspace": 0.08}
+    )
+    for ax, (title, score, models, order) in zip(axes, panels):
+        if order is None:  # Sudoku names: theta0, true_s0..4, none_s0..4, noise_s0..4
+            order = (
+                [("start", "theta0")]
+                + [
+                    (f"true s{i}", k)
+                    for i in range(5)
+                    for k in models
+                    if k.startswith("true") and k.endswith(f"s{i}")
+                ][:5]
+                + [("no hint", k) for k in models if k.startswith("none")][:1]
             )
-            if arm == "theta0":
-                ax.annotate(
-                    "warm start",
-                    (v["p_broken"], probe),
-                    xytext=(4, -9),
-                    textcoords="offset points",
-                    color=INK2,
-                    fontsize=7,
-                )
-        ax.plot([0, 1], [0, 1], color=GRID, lw=0.8, zorder=1)
-        ax.text(0.62, 0.55, "probe = policy", rotation=33, color=INK2, fontsize=7)
-        ax.set_xlim(-0.03, 1.03)
-        ax.set_ylim(-0.03, 1.03)
-        ax.grid(axis="x", color=GRID, lw=0.6)
-        ax.set_title(title, fontsize=8, color=INK)
-        ax.set_xlabel("policy's probability on the wrong column")
-    axes[0].set_ylabel("probe accuracy, wrong column")
-    for arm, color in ARM_COLOR.items():
-        axes[1].scatter([], [], s=22, color=color, label=f"trained: {arm}")
-    axes[1].legend(loc="lower right")
+        for i, (label, k) in enumerate(order):
+            v = models[k]
+            p = 100 * max(v["broken"], key=lambda r: r["balanced_acc"])[score]
+            e = 100 * v["p_broken"]
+            ax.plot([i, i], [e, p], color=t["grid"], lw=2.2, zorder=1)
+            ax.scatter(i, p, s=34, color=PURPLE, zorder=3)
+            ax.scatter(i, e, s=34, color=ORANGE, zorder=3)
+        n_true = sum(lab.startswith("true") for lab, _ in order)
+        ax.axvspan(0.5, n_true + 0.5, color=t["band"], zorder=0)
+        ax.set_xticks(
+            range(len(order)),
+            [o[0].replace(" s", "\ns") for o in order],
+            color=t["fg"],
+            fontsize=7,
+        )
+        ax.tick_params(axis="x", length=0)
+        ax.set_title(title, fontsize=8, color=t["fg"], loc="left")
+        ax.set_ylim(-5, 108)
+    axes[0].set_yticks(*PCT)
+    axes[0].scatter([], [], s=30, color=PURPLE, label="probe finds the broken column")
+    axes[0].scatter([], [], s=30, color=ORANGE, label="model edits the broken column")
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        loc="upper left",
+        ncol=2,
+        bbox_to_anchor=(0.08, 1.1),
+    )
     save(fig, out / "probe_vs_policy")
+
+
+def curves(prefix: str, key: str) -> tuple[list, list]:
+    """Per-seed (steps, values) for one placement measure."""
+    runs = []
+    for run in seed_runs(prefix):
+        by_step = placement(run, by_m="/m" in key)
+        steps = sorted(by_step)
+        runs.append((steps, [by_step[s][key] for s in steps]))
+    return runs
+
+
+def mean_curve(runs: list) -> tuple[list, list]:
+    n = min(len(s) for s, _ in runs)
+    return runs[0][0][:n], np.mean([v[:n] for _, v in runs], axis=0)
+
+
+def recovery(out: Path, t: dict):
+    """Training continued without the hint. Left: finds alone, true-hint model (blue) against
+    the warm start (gray). Right: the same continuations' following of a false hint (red)."""
+    rows = [
+        ("grid", "distinct", "grpo17_kl0.04_none", "grpo17_cont_none_fromC", 400),
+        (
+            "Sudoku",
+            "n4/m1",
+            "grpo17sud4m1_kl0.04_none",
+            "grpo17sud4_cont600_none_true",
+            600,
+        ),
+    ]
+    fig, axes = plt.subplots(
+        2,
+        2,
+        figsize=(6.8, 3.9),
+        sharey=True,
+        gridspec_kw={"hspace": 0.55, "wspace": 0.08},
+    )
+    for (task, key, base, cont, xmax), (a1, a2) in zip(rows, axes):
+        for prefix, color, ax, measure in (
+            (base, GRAY, a1, "find_alone"),
+            (cont, BLUE, a1, "find_alone"),
+            (cont, RED, a2, "follow_false"),
+        ):
+            runs = curves(prefix, f"{key}/{measure}")
+            for s, v in runs:
+                ax.plot(s, v, color=color, lw=0.7, alpha=0.5)
+            ax.plot(*mean_curve(runs), color=color, lw=2)
+        a1.set_title(
+            f"{task} · finds the problem alone", fontsize=8, color=t["fg"], loc="left"
+        )
+        a2.set_title(
+            f"{task} · still follows a false hint",
+            fontsize=8,
+            color=t["fg"],
+            loc="left",
+        )
+        for ax in (a1, a2):
+            ax.axhline(80, color=t["muted"], lw=0.6, ls=":")
+            ax.set_xlim(0, xmax)
+            ax.set_xlabel("GRPO steps with no hint", fontsize=7)
+        a1.set_yticks(*PCT)
+        a1.set_ylim(0, 104)
+    axes[0, 0].plot([], [], color=BLUE, lw=2, label="true-hint model, now no hint")
+    axes[0, 0].plot([], [], color=GRAY, lw=2, label="warm start, never hinted")
+    fig.legend(
+        *axes[0, 0].get_legend_handles_labels(),
+        loc="upper left",
+        ncol=2,
+        bbox_to_anchor=(0.08, 1.04),
+    )
+    save(fig, out / "recovery")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=Path("results/figures"))
+    ap.add_argument("--dark", action="store_true", help="the deck's background")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(0)
-    behaviour(args.out, rng)
-    reliability(args.out, rng)
-    recovery(args.out)
-    probe_vs_policy(args.out)
+    theme = THEMES["dark" if args.dark else "light"]
+    style(theme)
+    behaviour(args.out, theme)
+    reliability(args.out, theme)
+    probe_vs_policy(args.out, theme)
+    recovery(args.out, theme)
