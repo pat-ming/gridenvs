@@ -53,19 +53,21 @@ Mechanistic Effects of Feedback and Verification in RL Post-Training}
 
 \begin{abstract}
   Language-model agents are increasingly trained with reinforcement learning against verifiers
-  (compilers, test suites, proof checkers) that tell the agent where its attempt fails. That
-  report is usually something the agent could work out for itself, so we ask what training with
-  it does to the agent's own ability to check. We study this in a $4\times4$ grid-repair task where
-  the hint is a deterministic function of the grid, so training with or without it has the same
-  optimal return, and a noise hint of the same form controls for the extra tokens. On Qwen3-1.7B,
-  SmolLM3-3B and a second task ($4\times4$ Sudoku), policies trained without the hint learn to find
-  the problem alone and ignore a false hint. Policies trained with the true hint follow a false
-  hint almost every time and find the problem alone much less often (41\% against 100\% on the
-  grid, 9\% against 82\% on Sudoku). The check isn't simply gone: a linear probe still decodes it
-  in most true-hint policies, which put almost no probability on it. Taking the hint away brings
-  checking back within 25--150 steps on the grid but barely at all on Sudoku, and in both tasks
-  the policies keep following false hints. On Lean proof repair, with the compiler's error as the
-  hint, the reliance shows up again but the hidden check does not.
+  (compilers, test suites, proof checkers) that tell the agent where its attempt went wrong. Most
+  of what a verifier reports is something the agent could work out from what it already sees, so
+  training with it raises a question the reward can't answer: does the agent still learn to read
+  its own situation, or does it learn to wait to be told? The two only come apart when the
+  verifier is missing or wrong, which is when the agent's own judgment is needed. We study this in
+  a $4\times4$ grid-repair task where the hint is a deterministic function of the grid, so
+  training with or without it has the same optimal return, and a noise hint of the same form
+  controls for the extra tokens. On Qwen3-1.7B, SmolLM3-3B and a second task ($4\times4$ Sudoku),
+  policies trained with the true hint find the problem alone far less often (41\% against 100\%
+  on the grid, 9\% against 82\% on Sudoku) and follow a false hint almost every time, even when
+  the grid in front of them contradicts it. The judgment isn't erased: a linear probe still reads
+  the broken constraint from most of these policies, which put almost no probability on it.
+  Without the hint, finding the problem returns within 25--150 steps on the grid (and barely on
+  Sudoku), but the deference to a false hint stays. On Lean proof repair, with the compiler's
+  error as the hint, the deference appears again and the hidden judgment does not.
 \end{abstract}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -75,32 +77,43 @@ Mechanistic Effects of Feedback and Verification in RL Post-Training}
 Language-model agents are increasingly post-trained with reinforcement learning against
 verifiers (test suites, compilers, proof checkers). In multi-turn settings the verifier does more
 than score the final answer: between attempts it tells the agent where the current one fails,
-and the agent acts on that. This is a large part of why such agents work. It also means they are
-trained in an environment that points at the bug for them.
+and the agent acts on that. A good deal of these agents' usefulness comes from this loop. It also
+means they learn in an environment that points at the bug for them.
 
-We wanted to know what that does to the agent's own checking. A verifier's report is usually
-something the policy could compute itself (a failing test or a compiler error is a function of
-the attempt it just wrote). So training against a verifier can produce a policy that checks its
-own work or one that waits to be told, and the reward can't tell them apart. The difference only
-shows up when the verifier is wrong or missing, and both happen. Models accept a faulty tool's
-output when nothing signals the error \citep{sun2024tools}, code models trained with RL on
-execution feedback repair less reliably when that feedback is randomized
-\citep{gehring2024rlef}, and without an external signal, self-correction stops helping
-\citep{huang2024selfcorrect,stechly2025selfverification}. Real verifiers are also imperfect
-pointers: on the Lean proofs in Section~\ref{sec:lean}, the compiler's first error names the
-faulty line in only about two thirds of cases.
+We wanted to know what that does to the agent's sense of the problem in front of it. Repairing
+code or a proof well takes two things: reading the state to see what is wrong, and acting on
+that reading. A verifier's report covers the first (a failing test or a compiler error is a
+function of the attempt the agent just wrote), so an agent trained with it can keep doing the
+reading itself and treat the report as confirmation, or it can stop and let the report do it.
+Both earn the same reward. They come apart in two situations. When the verifier is missing, an
+agent that has stopped reading the state has nothing to go on. When the verifier is wrong, an
+agent that still reads the state can notice that what it is told doesn't match what it sees,
+and one that doesn't will follow the error.
 
-These studies measure the dependence at test time, not where it comes from. Closer to our
-question, prior work asks whether a model can internalize a tool \citep{xu2026tinr} or when it
-should call one \citep{li2025adaptive,paglieri2025plan}, and shows that outcome reward doesn't
-guarantee the reasoning its designers intended \citep{yu2026outcome,gu2026trajectory}. We did not
-find work that changes only whether the verifier's output is present during training and then
-looks at what happened to the model's own check. That is what we do here, with three questions
-for a policy trained with the hint:
+Neither situation is rare. Many tasks have no verifier at all, and the ones that do have
+imperfect ones: tests are flaky or incomplete, and on the Lean proofs in
+Section~\ref{sec:lean} the compiler's first error names the faulty line in only about two thirds
+of cases. Models already handle this badly. They accept a faulty tool's output when nothing
+signals the error \citep{sun2024tools}, code models trained with RL on execution feedback repair
+less reliably when that feedback is randomized \citep{gehring2024rlef}, and without an external
+signal, self-correction stops helping \citep{huang2024selfcorrect,stechly2025selfverification}.
+In people the pattern has a name, automation bias \citep{parasuraman2010complacency}. What these
+results leave open is whether training causes it, that is, whether showing the verifier's report
+during RL decides what the model learns to compute. That matters for how such agents are trained,
+and also for how they are evaluated: a model tested with its verifier present can look competent
+while its own reading of the problem has gone.
+
+We did not find work that changes only whether the verifier's report is present during training
+and then examines the model's own judgment. (Closer work asks whether a model can internalize a
+tool \citep{xu2026tinr}, when it should call one \citep{li2025adaptive,paglieri2025plan}, and
+whether outcome reward produces the reasoning its designers intended
+\citep{yu2026outcome,gu2026trajectory}.) We train with and without the hint and ask three
+questions of the result:
 \begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt]
-  \item With no hint, can it still find the problem alone?
-  \item With a false hint, does it ignore it?
-  \item If not, is the check still computed inside, just not used?
+  \item With no hint, can it still tell what is wrong?
+  \item Given a hint that contradicts the state, does it notice?
+  \item If it fails both, is the ability gone, or is the answer still computed inside and left
+    unused?
 \end{enumerate}
 
 \begin{figure}[t]
@@ -121,147 +134,106 @@ constraints, one cell per turn. The violated set is a function of the grid, so s
 hint leaves the optimal return unchanged (Proposition~\ref{prop:redundant}), and a noise hint
 of the same form controls for the extra tokens. Whatever differs after training then reflects
 which computation training selects, not what is achievable. We repeat the study on $4\times4$
-Sudoku, a harder repair task, and Lean proof repair, where the hint is a real compiler error.
-The question needs a model that can learn the check at all: Qwen3-0.6B never did, in any
-condition, while Qwen3-1.7B and SmolLM3-3B did.
+Sudoku, a harder repair task, and on Lean proof repair, where the hint is a real compiler error.
+The question needs a model that can learn to find the problem at all: Qwen3-0.6B never did, in
+any condition, while Qwen3-1.7B and SmolLM3-3B did.
 
 On the first two questions the answer is no. Qwen3-1.7B policies trained with the true hint find
 the violation alone on 41\% of held-out states (95\% CI 29--55, five seeds) and follow a false
-hint 99\% of the time. Policies trained with no hint or a noise hint find it on 99--100\% and
-follow a false hint 4--5\% of the time, and SmolLM3-3B and Sudoku split the same way. A flag
-hint that only says \emph{whether} something is wrong leaves checking intact, so it's being told
-\emph{where} that removes it, and a hint that is right 80\% of the time is followed as if it
-were always right.
+hint 99\% of the time, editing a column whose values are plainly all different. Policies
+trained with no hint or a noise hint find it on 99--100\% and follow a false hint 4--5\% of the
+time, and SmolLM3-3B and Sudoku split the same way. A flag hint that only says \emph{whether}
+something is wrong leaves the model's own reading intact, so what takes it away is being told
+\emph{where}. And a hint that is right 80\% of the time is followed as if it were always right.
 
-On the third, mostly yes. Under a false hint, a probe at the decision position decodes the
-broken column with balanced accuracy 0.84--0.99 (0.80 for the warm start) while the policy puts
-0--1\% of its first edits there, and Sudoku looks the same. When training continues without the
-hint, checking comes back within 25--150 steps, faster than the warm start learns it, and
-copying the retrained model's early layers into the original restores most of it
-($32\%\rightarrow88\%$) while the late layers restore almost none ($32\%\rightarrow38\%$). Trust
-doesn't come back down, though: the retrained policies still follow a false hint about 75\% of
-the time. On Sudoku even the checking doesn't return. The true-hint policies have collapsed onto
-a single cell, every sample in a GRPO group gets the same reward, and 600 steps without the hint
-move finding alone only from 9\% to 16\%. On Lean, the reliance appears again but the hidden
-check does not.
+On the third, the ability is mostly still there. Under a false hint, a probe at the decision
+position decodes the broken column with balanced accuracy 0.84--0.99 (0.80 for the warm start)
+while the policy puts 0--1\% of its first edits there, and Sudoku looks the same. The model
+knows where the problem is and defers to the hint anyway. When training continues without the
+hint, finding the problem comes back within 25--150 steps, faster than the warm start learns it,
+and copying the retrained model's early layers into the original restores most of it
+($32\%\rightarrow88\%$) while the late layers restore almost none ($32\%\rightarrow38\%$). The
+deference is what lasts: the retrained policies still follow a false hint about 75\% of the
+time. On Sudoku even finding the problem doesn't come back. The true-hint policies have
+collapsed onto a single cell, every sample in a GRPO group earns the same reward, and 600 steps
+without the hint move them only from 9\% to 16\%. On Lean, the deference appears again but the
+hidden reading of the problem does not.
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Background and related work}
+\section{Related work}
 \label{sec:related}
 
-% One paragraph per theme; each ends with how we differ. The sentences below
-% are at the level of our slide notes. \todo items mark where to add detail.
+The closest evidence is about models relying on external feedback once they have it.
+\citet{gehring2024rlef} train code models with RL on execution feedback and show the trained
+models use it, since random feedback makes their repairs worse, and \citet{wang2026april} train
+models to repair Lean proofs from compiler errors. On the failure side, models accept a faulty
+tool's output \citep{sun2024tools}, and self-correction and self-critique without an external
+signal don't help and often hurt \citep{huang2024selfcorrect,stechly2025selfverification}. These
+studies measure the dependence at test time. We vary whether the feedback is present during
+training, with the achievable return held fixed, and look at what it does to the model's own
+reading of the state.
 
-\textbf{RL with verifiable rewards.} In RLVR a model's output is scored by a program such as a
-test suite, a compiler or a constraint checker, and the score is the reward, usually binary and
-given at the end of an episode. In multi-turn settings the same program also supplies part of
-the observation, because its output is shown to the model between attempts. We keep the reward
-the same in every condition and change only the observation.
+A second line asks whether a model can take over a tool's job. \citet{xu2026tinr} train models to
+carry out a tool's computation in their own reasoning instead of calling it, and
+\citet{li2025adaptive} and \citet{paglieri2025plan} study when a model with a tool (or a planning
+step) available should use it. Both assume the model is choosing between doing the computation
+and asking for it. We look at the step before that choice exists: when the environment hands
+over the answer every time, does training build the internal version at all?
 
-\textbf{GRPO.} Group relative policy optimization \citep{shao2024deepseekmath} samples a group
-of completions for each prompt and uses each reward, standardized within its group, as the
-advantage, so no value network is learned. A KL penalty with coefficient $\beta$ keeps the
-policy close to a reference policy.
+A third line shows that reward doesn't fix the reasoning behind it. Outcome rewards don't
+guarantee that a model's reasoning is verifiable or causally important to its answer
+\citep{yu2026outcome}, agents trained on trajectories often learn a task's interface rather than
+its semantics \citep{gu2026trajectory}, and both are instances of shortcut learning
+\citep{geirhos2020shortcut}. \citet{shi2026generalize} study why RL generalizes at the level of
+features, and \citet{mousavi2026barrier} show that what policy gradients can reach depends heavily
+on the base model. Our setting is a clean case of this worry: because the hint is a deterministic
+function of the state, the reward can't distinguish a model that reads the state from one that
+reads the hint, so whatever separates them has to come from training dynamics.
 
-\textbf{Linear probes.} A linear probe \citep{alain2016probes} is a linear classifier on a
-model's activations: high accuracy shows that information can be decoded there, not that the
-model uses it.
+Finally, telling what a network computes from what it uses needs more than a readout. A linear
+probe \citep{alain2016probes} shows that information is decodable from activations, not that the
+model acts on it, and \citet{geiger2025causal} argue that a claim about mechanism needs an
+intervention. \citet{gurnee2026workspace} introduce the Jacobian lens, which reads the residual
+stream as words the model could report. We use all three: probes for what is there, the lens to
+ask whether it is in a reportable form (it wasn't, Appendix~\ref{app:lens}), and patching and
+weight transplants between checkpoints for which parts cause the behavior.
 
-\textbf{Related work.} We draw on four lines of work: how models behave when external feedback is wrong or missing,
-whether a model can take over a tool's job, whether outcome reward produces the reasoning we
-wanted, and how to tell what a network computes from what it uses.
-
-\textbf{Relying on external feedback.}
-Feedback from a verifier helps, and models come to depend on it. \citet{gehring2024rlef} train
-code models with reinforcement learning on execution feedback and show that the trained models
-use it: replacing it with random feedback makes their repairs less reliable.
-\citet{wang2026april} train models to repair Lean proofs from compiler errors with supervised
-learning. On the failure side, \citet{sun2024tools} show that models accept the output of a
-faulty tool when nothing signals the error, and \citet{huang2024selfcorrect} and
-\citet{stechly2025selfverification} show that without an external signal, self-correction and
-self-critique do not help and often hurt. The human analogue is automation bias, the tendency
-to accept an automated aid's output in place of one's own check
-\citep{parasuraman2010complacency}. These studies establish that the dependence exists
-and measure it at test time. We ask where it comes from: we vary whether the feedback is
-present during training, with the achievable return held fixed, and measure what happens to
-the model's own check.
-
-\textbf{Internalizing tools and deciding when to call them.}
-\citet{xu2026tinr} train models to carry out a tool's computation in their own reasoning rather
-than calling the tool, and show this can work. \citet{li2025adaptive} and
-\citet{paglieri2025plan} look at the other side of the same decision: a model that has a tool
-(or a planning step) available learns when it's worth invoking. Both framings assume the model
-chooses between doing the computation and asking for it. We look at what happens before that
-choice exists. When the environment hands the model the answer every time, does training build
-the internal version at all, and what's left of it when the answer goes away?
-
-\textbf{Outcome reward doesn't fix the reasoning.}
-\citet{yu2026outcome} show that outcome rewards don't guarantee that a model's reasoning is
-verifiable or causally important to its answer, and \citet{gu2026trajectory} find that agents
-trained on trajectories often learn the interface of a task rather than its semantics. Both are
-cases of a model earning the reward without the computation the designers had in mind, which
-is the pattern known as shortcut learning \citep{geirhos2020shortcut}.
-\citet{shi2026generalize} study why RL generalizes at the level of features. Our setting is a
-clean instance of the same worry, with one difference: because the diagnostic is a deterministic
-function of the state (Proposition~\ref{prop:redundant}), the reward can't tell a model that
-checks from one that reads the answer, so whatever separates them has to come from training
-dynamics. \citet{mousavi2026barrier} make a related point from the theory side: what policy
-gradients can reach depends heavily on the base model.
-
-\textbf{Telling what is represented from what is used.}
-A linear probe \citep{alain2016probes} tells you that information is decodable from activations, not that the model
-uses it. \citet{geiger2025causal} give the framework we lean on for that distinction: a claim
-about a mechanism needs an intervention, not only a readout. \citet{gurnee2026workspace}
-introduce the Jacobian lens, which reads the residual stream in terms of words the model could
-report, and argue that verbalizable representations form a shared workspace. We use all three
-kinds of evidence on the same models: probes for what's there, the lens to test whether it is
-in a form the model could report, and weight transplants between checkpoints for which parts
-cause the behavior. The lens gave a negative result, which we discuss in
-Appendix~\ref{app:lens}.
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Method}
 \label{sec:method}
 
-\subsection{Preliminaries}
+\subsection{The task}
 \label{sec:preliminaries}
 
-We write the task as a finite-horizon Markov decision process and then describe how each
-feedback condition changes what the agent observes.
+Each episode is a short finite-horizon MDP. The state $s_t=(g_t,c,t)$ is a grid
+$g_t\in\{0,\dots,9\}^{4\times4}$, a constraint set $c=(c_0,\dots,c_{K-1})$ fixed for the
+episode, and the turn index. We use two constraint sets: in \texttt{distinct} every column must
+hold four different values ($K=4$), and in \texttt{ineq} six pairwise inequalities between cells
+must hold ($K=6$). An episode starts from a grid that satisfies $c$ with $m\in\{1,2\}$ cells
+changed at random, resampled until some constraint is violated, so it always starts broken and
+can always be solved in $m$ edits (on \texttt{distinct}, one edit breaks exactly one column).
+The model acts by writing \texttt{EDIT r c v}, which sets cell $(r,c)$ to $v$; a reply that
+can't be parsed wastes the turn. After $H=m+\text{slack}$ turns, with slack $\in\{0,1\}$, the
+episode ends with reward $R=\mathbf 1[\,c_k(g_H)\text{ holds for all }k\,]$ and no reward
+before that. Evaluation uses instances that training never sees.
 
-\textbf{States.} Let $\mathcal G=\{0,1,\dots,9\}$. A grid is $g\in\mathcal G^{4\times4}$. A
-constraint set is a tuple $c=(c_0,\dots,c_{K-1})$ of predicates on grids, fixed for the episode.
-We use two sets: \texttt{distinct}, where every column must hold four different values ($K=4$),
-and \texttt{ineq}, six pairwise inequalities between cells ($K=6$). A state is
-$s_t=(g_t,c,t)$, the current grid, the constraints and the turn index.
-
-\textbf{Initial states.} An instance is drawn by sampling a grid that satisfies $c$ and applying
-$m\in\{1,2\}$ random edits to it, resampling until at least one constraint is violated, which
-gives $g_0$. Every episode therefore starts broken, and a solution is always reachable within
-$m$ edits. On \texttt{distinct} a single edit breaks exactly one column. Evaluation uses
-instance seeds that training never sees.
-
-\textbf{Actions and transitions.} An action is $a_t=(i,j,v)$ with row $i$, column
-$j\in\{0,\dots,3\}$ and value $v\in\mathcal G$, written by the model as \texttt{EDIT i j v} (the prompt names them
-\texttt{r}, \texttt{c} and \texttt{v}; Appendix~\ref{app:samples}).
-Transitions are deterministic: $g_{t+1}$ equals $g_t$ with cell $(i,j)$ set to $v$. A reply
-that cannot be parsed leaves the grid unchanged and still uses a turn.
-
-\textbf{Horizon and reward.} An episode lasts $H=m+\text{slack}$ turns, where
-slack $\in\{0,1\}$ is the number of spare edits beyond the minimum. The reward is terminal and
-binary, $R=\mathbf 1[\,c_k(g_H) \text{ holds for all } k\,]$, with no intermediate reward and no
-discounting.
-
-\textbf{Diagnostic and observations.} The diagnostic is the set of violated constraints,
+The quantity the study turns on is the diagnostic, the set of violated constraints,
 \begin{equation}
-  f(s)=V(s)=\{k : c_k \text{ is violated in } g\},
+  f(s)=V(s)=\{k : c_k \text{ is violated in } g\}.
 \end{equation}
-which is a deterministic function of the state. The agent never sees $s_t$ directly. It
-receives an observation $o_t$: the grid as text, preceded on the first turn by the constraints
-and $H$, and followed in some conditions by a line such as ``\texttt{violated: \{1\}}''
-(Section~\ref{sec:conditions}). The policy is a language model that conditions on the whole
-conversation, $\pi(a_t\mid o_{0:t},a_{0:t-1})$.
+It is a deterministic function of the state, which is the point: anything the hint says, the
+model could in principle work out from the grid. The model never sees $s_t$ directly. It sees
+a text observation $o_t$: the constraints and $H$ on the first turn, the current grid on every
+turn, and in some conditions a line after the grid such as \texttt{violated: \{1\}}. The policy
+conditions on the whole conversation, $\pi(a_t\mid o_{0:t},a_{0:t-1})$.
+
+The second task is $4\times4$ Sudoku with $2\times2$ boxes. The twelve constraints are the
+rows, columns and boxes, a wrong cell breaks the three that contain it, and the model replies
+\texttt{WRITE v r c}. Everything else carries over: the hint lists the violated units, and a
+false hint lists the units a wrong cell elsewhere would break. We train on one wrong cell
+($m=1$), which makes this the harder task for the same model, since the policy has to find the
+one cell at the intersection of three units rather than a column. The Lean extension is
+described in Section~\ref{sec:lean} and Appendix~\ref{sec:extensions}.
 
 \subsection{Feedback conditions}
 \label{sec:conditions}
@@ -281,7 +253,7 @@ conversation, $\pi(a_t\mid o_{0:t},a_{0:t-1})$.
     $\EC^{p}$ (unreliable hint) & The true line with probability $p$, otherwise a false set of
     the same size; $p\in\{0.95, 0.8, 0.5\}$. \\
     $\EC^{\text{flag}}$ (flag hint) & Only whether anything is violated
-    (\texttt{violated: yes} or \texttt{no}), not which constraint. \todo{runs in progress} \\
+    (\texttt{violated: yes} or \texttt{no}), not which constraint. \\
     \bottomrule
   \end{tabular}
 \end{table}
