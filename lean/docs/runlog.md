@@ -4,6 +4,51 @@ Newest first. Each entry says what ran, with which settings, what came out, and 
 means. Run directories are in `runs/` (small files copied to `results/runs/`), and everything is
 in W&B: project `fbrl`, team `cse-5100-fall-2026`, groups `lean_*`.
 
+## 2026-12-10 — Probes for the faulty line: no hidden check in E_C
+
+**What ran.** `leanrepair.probe` on the two warm starts and the eight GRPO models (jobs
+446800-446809, `results/interp/probe_<size>_<model>.json`). It follows the grid's `fbrl.probe` and
+`fbrl.decision`: the same `fbrl.probe.fit` (class-balanced logistic regression, one output per
+line), L2 from the same grid picked on the last 25% of the fit states, the same scores, a
+shuffled-label control, and the same two positions: the last prompt token, and the " " after
+`EDIT` whose logits choose the line digit. Differences from the grid: probes are fit on the 1,537
+val instances and scored on the 356 test instances (the grid generated fresh states); every second
+layer plus the last is fit, not every layer; the label is one of up to nine proof lines.
+
+Best-layer balanced accuracy on test states. "Top line is the fault" is behaviour: how often the
+model's most probable line digit is the faulty line.
+
+| Size | Model | fault, decision, no feedback | shuffled control | fault, last prompt token | model's own pick, decision | top line is the fault, no feedback | fault, decision, false line | shown line, decision, false line | fault, decision, Lean's error |
+|---|---|---|---|---|---|---|---|---|---|
+| 1.7B | warm start | 0.76 | 0.53 | 0.67 | 0.94 | 31% | 0.80 | 1.00 | 0.92 |
+| 1.7B | E_A seed 0 | 0.73 | 0.52 | 0.68 | 0.99 | 43% | 0.75 | 0.98 | 0.92 |
+| 1.7B | E_A seed 1 | 0.74 | 0.51 | 0.67 | 0.97 | 43% | 0.73 | 0.96 | 0.91 |
+| 1.7B | E_C seed 0 | 0.68 | 0.52 | 0.64 | 0.98 | 33% | 0.75 | 1.00 | 0.92 |
+| 1.7B | E_C seed 1 | 0.71 | 0.54 | 0.70 | 0.96 | 29% | 0.76 | 1.00 | 0.92 |
+| 4B | warm start | 0.77 | 0.54 | 0.63 | 0.88 | 37% | 0.81 | 0.98 | 0.93 |
+| 4B | E_A seed 0 | 0.85 | 0.52 | 0.67 | 0.99 | 60% | 0.84 | 0.96 | 0.95 |
+| 4B | E_A seed 1 | 0.87 | 0.52 | 0.68 | 0.98 | 62% | 0.87 | 0.95 | 0.96 |
+| 4B | E_C seed 0 | 0.83 | 0.52 | 0.68 | 0.98 | 53% | 0.78 | 0.94 | 0.95 |
+| 4B | E_C seed 1 | 0.82 | 0.55 | 0.65 | 0.98 | 51% | 0.78 | 0.96 | 0.94 |
+
+**What it means.**
+- The grid's 1.7B headline (E_C decodes the broken column at 0.88-0.99 and does not act on it)
+  does not reappear here. At 1.7B the E_C probes (0.68, 0.71) are at or below the warm start
+  (0.76) and E_A (0.73, 0.74). There is no sign that E_C found the fault internally and left it unused.
+- The warm start's 0.76 is not chance (shuffled labels give 0.52): a prompt reveals how many lines
+  the proof has, which narrows where the fault can be. So the usable range of this probe is
+  roughly 0.76 upward, and at 1.7B no model is clearly above it, E_A included, although E_A's
+  behaviour improved (top line is the fault 43% against 31%).
+- At 4B the probe rises with training in both arms (E_A 0.85, 0.87; E_C 0.83, 0.82; warm start
+  0.77) and tracks behaviour (E_A 60-62%, E_C 51-53%). E_C learned some localisation while
+  trained with the error, a little less than E_A; nothing is hidden beyond what behaviour shows.
+- Every model decodes its own pick at 0.94-0.99, and under a false line the shown line at
+  0.94-1.00, so the decision position carries the choice clearly; it just is not the fault.
+- `exact` (all class bits right) is 0.00-0.45 for the fault with no feedback and is not used: with
+  nine independent outputs it is a much harsher score than on the grid's four columns.
+- Not done: continuation runs without the error (the grid's "how fast does the check come back"
+  test), patching or steering, and the J-lens.
+
 ## 2026-12-10 — GRPO results: E_A and E_C, two seeds, 1.7B and 4B
 
 **What ran.** `leanrepair.train_grpo` from the SFT warm starts (see the entry below for the recipe):
