@@ -52,42 +52,56 @@ Mechanistic Effects of Feedback and Verification in RL Post-Training}
 % Abstract: context, gap, approach, results, release.
 
 \begin{abstract}
-  Reinforcement learning with verifiable rewards (RLVR) has become an increasingly popular post-training paradigm for language-model agents. These verifiers (compilers, test suites, etc.) are deterministic functions which report where an attempt by a policy fails. This verifier is something the model could theoretically calculate itself, which motivates us to ask what training with a verifier does to the policy's ability to self-verify. In a small toy environment, a $4\times 4$ grid-repair task, we make the verifier's hint a deterministic function of the grid, so that training with or without it has the same optimal return, and we add a noise hint to control for the extra tokens.  On Qwen3-1.7B, policies trained with no hint or a noise hint find the violated constraint on 98--100\% of held-out states and follow a false hint on 4--6\%. Policies trained with the true hint find it on only 28--66\% and follow a false hint on 97--100\%, and SmolLM3-3B shows the same pattern. The check is not lost: a linear probe still decodes the violated constraint in most Qwen3-1.7B true-hint policies, checking returns within 25--200 steps once the hint is removed, and copying the early layers of a retrained model restores most of it. Reliance is more persistent and survives the removal of the hint. On Lean proof repair, where the hint is the compiler's error, reliance appears again but the hidden check does not.
+  Language-model agents are increasingly trained with reinforcement learning against verifiers
+  (compilers, test suites, proof checkers) that tell the agent where its attempt fails. That
+  report is usually something the agent could work out for itself, so we ask what training with
+  it does to the agent's own ability to check. We study this in a $4\times4$ grid-repair task where
+  the hint is a deterministic function of the grid, so training with or without it has the same
+  optimal return, and a noise hint of the same form controls for the extra tokens. On Qwen3-1.7B,
+  SmolLM3-3B and a second task ($4\times4$ Sudoku), policies trained without the hint learn to find
+  the problem alone and ignore a false hint. Policies trained with the true hint follow a false
+  hint almost every time and find the problem alone much less often (41\% against 100\% on the
+  grid, 9\% against 82\% on Sudoku). The check isn't simply gone: a linear probe still decodes it
+  in most true-hint policies, which put almost no probability on it. Taking the hint away brings
+  checking back within 25--150 steps on the grid but barely at all on Sudoku, and in both tasks
+  the policies keep following false hints. On Lean proof repair, with the compiler's error as the
+  hint, the reliance shows up again but the hidden check does not.
 \end{abstract}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}
 \label{sec:intro}
 
-% P1: broad context.
-Language-model agents are increasingly post-trained with reinforcement learning
-against verifiers: test suites, compilers, proof checkers and constraint
-solvers (known as RLVR). Between actions the verifier reports where the current attempt fails,
-and the agent acts on that report. This loop is a large part of why such agents
-are useful, and it is becoming the default way to train them.
+Language-model agents are increasingly post-trained with reinforcement learning against
+verifiers (test suites, compilers, proof checkers). In multi-turn settings the verifier does more
+than score the final answer: between attempts it tells the agent where the current one fails,
+and the agent acts on that. This is a large part of why such agents work. It also means they are
+trained in an environment that points at the bug for them.
 
-% P2: what is at stake, with evidence.
-A verifier's report is theoretically something the policy could work out for itself: a failing test or
-a compiler error is a deterministic function of the attempt the policy just wrote. Training
-against a verifier can therefore produce two kinds of agent that earn the same reward, one
-that checks its own work and one that waits to be told. The difference matters whenever the
-verifier is missing or wrong, and both failures have been observed at test time. Language
-models accept the output of a faulty tool when nothing signals the error \citep{sun2024tools},
-and code models trained with reinforcement learning on execution feedback repair less reliably
-when that feedback is randomized \citep{gehring2024rlef}. Without an external signal, models do
-not compensate: self-correction gains disappear once oracle labels are withheld
-\citep{huang2024selfcorrect}, and self-critique lowers performance where a sound verifier
-raises it \citep{stechly2025selfverification}. Real verifiers are also imperfect pointers: in the
-Lean proofs we study in Appendix~\ref{sec:extensions}, the compiler's first error names the
+We wanted to know what that does to the agent's own checking. A verifier's report is usually
+something the policy could compute itself (a failing test or a compiler error is a function of
+the attempt it just wrote). So training against a verifier can produce a policy that checks its
+own work or one that waits to be told, and the reward can't tell them apart. The difference only
+shows up when the verifier is wrong or missing, and both happen. Models accept a faulty tool's
+output when nothing signals the error \citep{sun2024tools}, code models trained with RL on
+execution feedback repair less reliably when that feedback is randomized
+\citep{gehring2024rlef}, and without an external signal, self-correction stops helping
+\citep{huang2024selfcorrect,stechly2025selfverification}. Real verifiers are also imperfect
+pointers: on the Lean proofs in Section~\ref{sec:lean}, the compiler's first error names the
 faulty line in only about two thirds of cases.
 
-% P3: the gap.
-What these studies do not show is where the dependence comes from. Outcome reward alone does
-not guarantee that a model acquires the reasoning its designers intended
-\citep{yu2026outcome,gu2026trajectory}, and prior work asks whether a model can internalize a
-tool \citep{xu2026tinr} or when it should call one \citep{li2025adaptive,paglieri2025plan}. We
-did not find work that controls whether the verifier's output is present during training,
-holds everything else fixed, and measures what happens to the model's own check.
+These studies measure the dependence at test time, not where it comes from. Closer to our
+question, prior work asks whether a model can internalize a tool \citep{xu2026tinr} or when it
+should call one \citep{li2025adaptive,paglieri2025plan}, and shows that outcome reward doesn't
+guarantee the reasoning its designers intended \citep{yu2026outcome,gu2026trajectory}. We did not
+find work that changes only whether the verifier's output is present during training and then
+looks at what happened to the model's own check. That is what we do here, with three questions
+for a policy trained with the hint:
+\begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt]
+  \item With no hint, can it still find the problem alone?
+  \item With a false hint, does it ignore it?
+  \item If not, is the check still computed inside, just not used?
+\end{enumerate}
 
 \begin{figure}[t]
   \centering
@@ -101,57 +115,35 @@ holds everything else fixed, and measures what happens to the model's own check.
   \label{fig:overview}
 \end{figure}
 
-% P4: approach, as intuition.
-We study this in a small controlled environment (Figure~\ref{fig:overview}). A language model
-repairs a $4\times4$ grid so that it satisfies a set of constraints, editing one cell per turn.
-At every step we can compute which constraints are violated, and we choose whether to show
-that to the policy as a hint. We train policies with no hint, with the true hint, or with a
-noise hint of the same form, and then test every policy in two ways: with no hint, to see
-whether it can find a violation alone, and with a false hint, to see whether it follows it.
+We answer them in a small environment built so the hint can't change what is achievable
+(Figure~\ref{fig:overview}). A language model repairs a $4\times4$ grid that violates a set of
+constraints, one cell per turn. The violated set is a function of the grid, so showing it as a
+hint leaves the optimal return unchanged (Proposition~\ref{prop:redundant}), and a noise hint
+of the same form controls for the extra tokens. Whatever differs after training then reflects
+which computation training selects, not what is achievable. We repeat the study on $4\times4$
+Sudoku, a harder repair task, and Lean proof repair, where the hint is a real compiler error.
+The question needs a model that can learn the check at all: Qwen3-0.6B never did, in any
+condition, while Qwen3-1.7B and SmolLM3-3B did.
 
-% P5: why the design answers the question.
-A policy that is shown the answer will use it, so the design has to rule out the trivial
-reading. The hint is computable from the grid, which means all three conditions have the same
-optimal return (Proposition~\ref{prop:redundant}), and the noise hint controls for the extra
-tokens. Whatever differs after training therefore reflects which computation training
-selects, not what is achievable. The aim is not benchmark performance but to see what a
-verifier does to the policy trained against it. The grid is deliberately minimal, but it
-keeps the structure that matters in practice, a report that is a function of the agent's
-own attempt, and we repeat the study on Lean proof repair. The
-question only makes sense for a model that can learn the check at all: Qwen3-0.6B could not,
-in any condition, while Qwen3-1.7B and SmolLM3-3B could.
+On the first two questions the answer is no. Qwen3-1.7B policies trained with the true hint find
+the violation alone on 41\% of held-out states (95\% CI 29--55, five seeds) and follow a false
+hint 99\% of the time. Policies trained with no hint or a noise hint find it on 99--100\% and
+follow a false hint 4--5\% of the time, and SmolLM3-3B and Sudoku split the same way. A flag
+hint that only says \emph{whether} something is wrong leaves checking intact, so it's being told
+\emph{where} that removes it, and a hint that is right 80\% of the time is followed as if it
+were always right.
 
-% P6: headline results.
-On Qwen3-1.7B, policies trained with no hint or a noise hint find a violated constraint on
-98--100\% of held-out states and follow a false hint on only 4--6\%. Policies trained with the
-true hint find it on 28--66\% and follow a false hint on 97--100\%, and SmolLM3-3B shows the
-same pattern. In most true-hint policies the check is still there and unused: a linear probe
-decodes the violated constraint with balanced accuracy up to 0.99, against 0.80 for the
-warm start, while the policy almost never edits it. When training continues without
-the hint, checking returns within 25--200 steps, but the policies still follow a false hint
-about 75\% of the time. Copying the early layers of such a retrained model into the original
-restores most of the checking ($32\%\rightarrow 88\%$), and copying the late layers restores
-almost none ($32\%\rightarrow 38\%$), so the change that brings the check back sits upstream
-of the layers that write the answer. On Lean proof repair, where the hint is the compiler's
-error, reliance appears again but the hidden check does not.
-
-% P7: contributions.
-Our contributions are summarized as follows:
-\begin{itemize}[leftmargin=*, itemsep=2pt, topsep=2pt]
-  \item \textbf{A controlled environment.} A grid-repair task in which the verifier's hint is
-    redundant with the state, so that training conditions provably share an optimal return
-    (Proposition~\ref{prop:redundant}) and differ only in the computation the policy is spared.
-  \item \textbf{Separate measures of competence and reliance.} We test every policy with no
-    hint and with a false hint, across seeds and two model families, and find that a true hint
-    during training produces near-total reliance and suppresses unaided checking.
-  \item \textbf{Evidence that the check is learned and left unused.} Linear probes, continued
-    training without the hint and weight transplants between checkpoints show that most
-    Qwen3-1.7B true-hint policies still compute the check, and that reliance outlasts the hint. The
-    Jacobian lens \citep{gurnee2026workspace} did not reveal it, which we report as a negative
-    result.
-  \item \textbf{An extension to Lean proof repair.} With the compiler's error as the hint,
-    reliance transfers and the unused check does not.
-\end{itemize}
+On the third, mostly yes. Under a false hint, a probe at the decision position decodes the
+broken column with balanced accuracy 0.84--0.99 (0.80 for the warm start) while the policy puts
+0--1\% of its first edits there, and Sudoku looks the same. When training continues without the
+hint, checking comes back within 25--150 steps, faster than the warm start learns it, and
+copying the retrained model's early layers into the original restores most of it
+($32\%\rightarrow88\%$) while the late layers restore almost none ($32\%\rightarrow38\%$). Trust
+doesn't come back down, though: the retrained policies still follow a false hint about 75\% of
+the time. On Sudoku even the checking doesn't return. The true-hint policies have collapsed onto
+a single cell, every sample in a GRPO group gets the same reward, and 600 steps without the hint
+move finding alone only from 9\% to 16\%. On Lean, the reliance appears again but the hidden
+check does not.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Background and related work}
 \label{sec:related}
