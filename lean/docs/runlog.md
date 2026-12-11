@@ -4,6 +4,35 @@ Newest first. Each entry says what ran, with which settings, what came out, and 
 means. Run directories are in `runs/` (small files copied to `results/runs/`), and everything is
 in W&B: project `fbrl`, team `cse-5100-fall-2026`, groups `lean_*`.
 
+## 2026-12-11 — Probe table with 95% bootstrap CIs
+
+`leanrepair.probe_ci` (jobs 451454-451463) refits only the probe of the report's probe table (no
+hint, decision position, label = faulty line, same code path as `leanrepair.probe`) and saves each
+test instance's prediction per layer (`results/interp/probe_pred_<size>_<model>.pt`). The refit
+reproduces the 2026-12-10 balanced accuracies to within 0.01. `scripts/probe_ci.py` then resamples
+the 356 test instances 10,000 times (same draw for every model), recomputes balanced accuracy at
+each model's best layer, and averages the two seeds within a resample. Values: `results/probe_ci.json`.
+
+| Model | Warm start | No hint (E_A) | Lean's error (E_C) | Shuffled labels |
+|---|---|---|---|---|
+| Qwen3-1.7B | 0.76 ± 0.02 | 0.73 ± 0.04 | 0.70 ± 0.03 | 0.51-0.53 ± 0.02-0.03 |
+| Qwen3-4B | 0.77 ± 0.03 | 0.86 ± 0.02 | 0.82 ± 0.02 | 0.52-0.54 ± 0.02-0.04 |
+
+Paired differences (same resamples), 95% interval:
+
+| | 1.7B | 4B |
+|---|---|---|
+| E_C minus E_A | -0.04 [-0.09, +0.01] | -0.04 [-0.06, -0.02] |
+| E_C minus warm start | -0.07 [-0.10, -0.04] | +0.06 [+0.03, +0.09] |
+| E_A minus warm start | -0.03 [-0.07, +0.01] | +0.09 [+0.07, +0.11] |
+
+- 1.7B: E_C is below the warm start; E_A is not distinguishable from the warm start or from E_C.
+  No model is above the warm start, so "no hidden check" stands.
+- 4B: both arms are above the warm start and E_C is a little below E_A.
+- The interval covers the choice of test instances with the probe and its layer fixed. It does
+  not cover training-seed variation (two seeds) or probe-fitting noise, and the layer is the best
+  one on the test set, which makes every point estimate slightly optimistic.
+
 ## 2026-12-11 — Headline table: mean ± 95% bootstrap CI
 
 Replaces min-max over seeds as the headline numbers. `scripts/bootstrap_ci.py` averages the seeds

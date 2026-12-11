@@ -14,3 +14,4 @@ __pycache__/
 *.pdf
 trainer_output/
 hf_cache/
+results/interp/probe_pred_*.pt
