@@ -1,0 +1,224 @@
+\documentclass{article}
+
+% Class report, not an anonymous submission: "preprint" shows author names.
+\usepackage[preprint]{neurips_2026}
+% Uncomment for margin line numbers with names still showing:
+% \usepackage{lineno}
+% \linenumbers
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+\newtheorem{proposition}{Proposition}
+
+% Red TODOs mark details we could not fill from the slides, proposal or repo.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\newcommand{\EA}{E_{\mathrm{A}}}
+\newcommand{\EC}{E_{\mathrm{C}}}
+\newcommand{\ED}{E_{\mathrm{D}}}
+
+\title{Outsourcing or Internalizing Computation? \\
+Mechanistic Effects of Feedback and Verification in RL Post-Training}
+
+\author{%
+  Patrick Ming \\
+  Washington University in St. Louis \\
+  \texttt{mingp@wustl.edu} \\
+  \And
+  Motti Kelbessa \\
+  Washington University in St. Louis \\
+  \texttt{k.motti@wustl.edu} \\
+}
+
+\begin{document}
+
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Abstract: context, gap, approach, results, release.
+\begin{abstract}
+  \todo{Abstract}
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+\label{sec:intro}
+
+% P1: broad context.
+Language-model agents are increasingly post-trained with reinforcement learning
+against verifiers: test suites, compilers, proof checkers and constraint
+solvers. Between actions the verifier reports where the current attempt fails,
+and the agent acts on that report. This loop is a large part of why such agents
+are useful, and it is becoming the default way to train them.
+
+% P2: the gap. Figure 1 (the failure: a true-hint model following a false hint)
+% goes here when figures are added.
+In many of these settings the verifier's report is a deterministic function of
+what the agent can already see. The agent could have computed it; the
+environment computes it instead. A policy that always receives a correct
+diagnosis has no reason, as far as reward is concerned, to produce the diagnosis
+itself. If it never learns to, it is exposed whenever the verifier is missing,
+expensive or wrong: it cannot anticipate errors before feedback arrives, and it
+may act on a false report as readily as on a true one. Outcome reward alone does
+not guarantee that a model acquires the reasoning its designers intended
+\citep{yu2026outcome,gu2026trajectory}. Prior work studies whether a model can
+internalize a tool \citep{xu2026tinr} and when it should call one
+\citep{li2025adaptive,paglieri2025plan}, but we did not find work that controls
+whether the verifier's output is present during training, holds everything else
+fixed, and measures what the model's own check loses.
+
+% P3: approach, as intuition.
+We isolate the question in the smallest setting where it can be answered
+cleanly. The task is to repair a $4\times4$ grid so that it satisfies a set of
+constraints, one cell edit at a time. After every edit we can compute exactly
+which constraints are violated, and we choose whether to show that to the
+policy. We train the same warm-started model three ways, with no diagnostic,
+with the true diagnostic, and with a diagnostic of the same format that carries
+no information. We then test every policy the same way: with the diagnostic
+removed, and with a diagnostic that is false.
+
+% P4: the obvious objection.
+Two objections are natural. The first is that a policy shown the answer will
+of course use it. The point of the design is that the answer is redundant: it
+is computable from the grid, so the three conditions have the same optimal
+return (Proposition~\ref{prop:redundant}), and the uninformative diagnostic
+controls for the extra tokens. Whatever differs afterwards reflects which
+computation training selects, not what is achievable. The second is that a
+small model might simply be unable to learn the check. The policies trained
+without a diagnostic rule this out, since they learn it almost perfectly from
+the same starting point and the same reward.
+
+% P5: headline results.
+The diagnostic changes what is learned. On Qwen3-1.7B, policies trained with no
+diagnostic or with the uninformative one locate the violated constraint on
+98--100\% of held-out states and follow a false diagnostic on 4--6\%. Policies
+trained with the true diagnostic locate it on only 28--66\% and follow a false
+diagnostic on 97--100\%. The pattern replicates on SmolLM3-3B. The loss is not a
+loss of information: in the reliant policies a linear probe still decodes the
+violated constraint on roughly 85--99\% of states, while the policy almost never
+edits it. Transplanting the early layers of a retrained model restores most of
+the lost competence (88\% against 32\% with nothing transplanted), and the late
+layers restore almost none (38\%).
+
+% P6: contributions and roadmap.
+Our contributions are:
+\begin{itemize}
+  \item A controlled environment family in which the diagnostic is redundant
+    with the state, so that training conditions share an optimal return and differ
+    only in the computation the policy is spared.
+  \item Separate behavioural measures of competence and reliance, reported for
+    every policy under absent, true and false diagnostics, across seeds and two
+    model families.
+  \item A mechanistic account that combines linear probes, the Jacobian lens
+    \citep{gurnee2026workspace} and weight transplants between checkpoints to
+    separate what is represented from what is used.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Related work}
+\label{sec:related}
+
+% One paragraph per theme; each ends with how we differ. The sentences below
+% are at the level of our slide notes. \todo items mark where to add detail.
+
+\todo{Motti you can fill this in (It's the lit review)}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Method}
+\label{sec:method}
+
+\subsection{Preliminaries}
+\label{sec:preliminaries}
+
+Define $\mathcal G:=\{0,1,...,9\}$. The state space is $\mathcal S=\mathcal G^{4\times 4}$, i.e. the set of $4\times 4$ grids where each cell of the grid is an integer between 0 and 9, inclusive.
+
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+{\small
+  \begin{thebibliography}{99}
+
+    \bibitem[Geiger et~al.(2025)]{geiger2025causal}
+    Geiger et~al.
+    \newblock Causal abstraction: A theoretical foundation for mechanistic
+    interpretability.
+    \newblock \emph{Journal of Machine Learning Research}, 26, 2025.
+    \newblock \url{https://www.jmlr.org/beta/papers/v26/23-0058.html}
+
+    \bibitem[Gu et~al.(2026)]{gu2026trajectory}
+    Gu et~al.
+    \newblock What do agents learn from trajectory-SFT: Semantics or interfaces?
+    \newblock In \emph{ICML}, 2026.
+    \newblock \url{https://proceedings.mlr.press/v306/gu26g.html}
+
+    \bibitem[Gurnee et~al.(2026)]{gurnee2026workspace}
+    Gurnee et~al.
+    \newblock Verbalizable representations form a global workspace in language
+    models.
+    \newblock 2026.
+    \newblock \url{https://transformer-circuits.pub/2026/workspace/index.html}
+
+    \bibitem[Li et~al.(2025)]{li2025adaptive}
+    Li et~al.
+    \newblock Adaptive tool use in large language models with meta-cognition
+    trigger.
+    \newblock In \emph{ACL}, 2025.
+    \newblock \url{https://aclanthology.org/2025.acl-long.655/}
+
+    \bibitem[Paglieri et~al.(2025)]{paglieri2025plan}
+    Paglieri et~al.
+    \newblock Learning when to plan: Efficiently allocating test-time compute for
+    LLM agents.
+    \newblock 2025.
+    \newblock \url{https://arxiv.org/abs/2509.03581}
+
+    \bibitem[Shao et~al.(2024)]{shao2024deepseekmath}
+    Shao et~al.
+    \newblock DeepSeekMath: Pushing the limits of mathematical reasoning in open
+    language models.
+    \newblock 2024.
+    \newblock \url{https://arxiv.org/abs/2402.03300}
+
+    \bibitem[Shi et~al.(2026)]{shi2026generalize}
+    Shi et~al.
+    \newblock Why does reinforcement learning generalize? A feature-level
+    mechanistic study.
+    \newblock In \emph{ACL}, 2026.
+    \newblock \url{https://aclanthology.org/2026.acl-long.1808/}
+
+    \bibitem[{Hugging Face}(2026)]{trl_grpo}
+    {Hugging Face}.
+    \newblock TRL documentation: GRPO Trainer.
+    \newblock \todo{URL and access date}
+
+    \bibitem[Xu et~al.(2026)]{xu2026tinr}
+    Xu et~al.
+    \newblock TInR: Exploring tool-internalized reasoning in large language models.
+    \newblock In \emph{ACL}, 2026.
+    \newblock \url{https://aclanthology.org/2026.acl-long.2077/}
+
+    \bibitem[Yu et~al.(2026)]{yu2026outcome}
+    Yu et~al.
+    \newblock Outcome rewards do not guarantee verifiable or causally important
+    reasoning.
+    \newblock In \emph{ICML}, 2026.
+    \newblock \url{https://proceedings.mlr.press/v306/yu26av.html}
+
+  \end{thebibliography}
+}
+
+\newpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\appendix
+
+\end{document}
