@@ -77,23 +77,28 @@
 \section{Introduction}
 \label{sec:intro}
 
-When a coding agent's test fails, the test runner doesn't just say no; it names the assertion that broke and the line it broke on.
+When a coding agent's test fails, the test runner doesn't just say no, it names the assertion that broke and the line it broke on.
 Agents trained with reinforcement learning against verifiers like this (test suites, compilers, proof checkers) learn inside that loop: between attempts the verifier says where the current one fails, the agent acts on it, and a good deal of their usefulness comes from exactly this back and forth.
 It does mean, though, that they learn in an environment that points at the bug for them.
-One might expect a capable enough model to learn to find the bug anyway, since it has to understand the report to use it.
-Whether it does is the question here, and the answer turns out to be partly yes: the check is still computed inside the model, which just stops acting on it.
 
-The reason this can happen is that the report is redundant.
-Fixing code or a proof takes two steps, working out what is broken and then fixing it, and a verifier hands the agent the first step for free, even though the agent could have worked it out (a compiler error follows directly from the code the agent just wrote).
-So an agent trained with the report can keep looking for itself and treat the report as a second opinion, or stop looking and simply act on the report.
-Both earn the same reward, and the difference only shows when the verifier is missing, where the agent that stopped looking has nothing to go on, or wrong, where the agent that still looks can notice that what it is told doesn't match what it sees and the other follows the error.
+That would be harmless if the agent kept looking for the bug itself, and there is some reason to think it would.
+Fixing code or a proof takes two steps, working out what is broken and then fixing it, and the verifier only hands over the first one, which the agent could have done on its own (a compiler error follows directly from the code the agent just wrote).
+A capable model also has to understand the report in order to use it, so one might expect it to pick up the check along the way.
+But nothing in training requires it to.
+An agent that keeps looking and treats the report as a second opinion, and an agent that stops looking and simply does what the report says, earn exactly the same reward, so which of the two training produces is an open question.
 
-Both happen more than one might hope.
-Many tasks an agent faces have no verifier at all, and the ones that do have imperfect ones: tests are flaky or incomplete, and on the Lean proofs in Section~\ref{sec:lean} the compiler's first error names the faulty line in only about two thirds of cases.
-Models already handle this badly at test time: they accept a faulty tool's output when nothing signals the error \citep{sun2024tools}, code models trained with RL on execution feedback repair less reliably when that feedback is randomized \citep{gehring2024rlef}, and without an external signal, self-correction stops helping \citep{huang2024selfcorrect,stechly2025selfverification}.
+It matters because the two agents part ways exactly when the verifier fails.
+If the verifier is missing, the agent that stopped looking has nothing to go on, and if it is wrong, the agent that still looks can notice that what it is told doesn't match what it sees, while the other follows the error.
+Both happen more than one might hope: many tasks have no verifier at all, tests are flaky or incomplete, and on the Lean proofs in Section~\ref{sec:lean} the compiler's first error names the faulty line in only about two thirds of cases.
+Models also already handle this badly at test time: they accept a faulty tool's output when nothing signals the error \citep{sun2024tools}, code models trained with RL on execution feedback repair less reliably when that feedback is randomized \citep{gehring2024rlef}, and without an external signal, self-correction stops helping \citep{huang2024selfcorrect,stechly2025selfverification}.
 (In people the same pattern has a name, automation bias \citep{parasuraman2010complacency}.)
-What these results leave open is whether training causes it, which matters for how such agents are trained and also for how they are evaluated, since a model tested with its verifier present can look competent when it isn't.
-We train with and without the verifier's hint and ask three questions of the result:
+What these results leave open is whether the training is what causes it, and that matters for how such agents are trained and also for how they are evaluated, since a model tested with its verifier present can look competent when it isn't.
+
+To find out, we need a setting where the verifier's report is provably redundant and everything else is held fixed.
+We use a small one (Figure~\ref{fig:overview}): a language model repairs a $4\times4$ grid that violates a set of constraints, one cell per turn, and we choose whether to show it which constraints are violated.
+Because that hint is a function of the grid, showing it cannot change the best achievable return (Proposition~\ref{prop:redundant}), and a noise hint of the same form controls for the extra tokens, so whatever differs after training reflects which computation training selects.
+We then repeat the study on $4\times4$ Sudoku, a harder repair task, and on Lean proof repair, where the hint is a real compiler error.
+In each setting we train with and without the hint and ask three questions of every resulting model:
 \begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt]
   \item \textit{Competence.} With no hint, can the model still find what is wrong?
   \item \textit{Reliance.} Given a hint that contradicts the state, does it notice?
@@ -154,54 +159,56 @@ We train with and without the verifier's hint and ask three questions of the res
   \label{fig:overview}
 \end{figure}
 
-We answer them in a small environment where the hint can't change what is achievable (Figure~\ref{fig:overview}).
-A language model repairs a $4\times4$ grid that violates a set of constraints, one cell per turn.
-The violated set is a function of the grid, so showing it leaves the optimal return unchanged (Proposition~\ref{prop:redundant}), and a noise hint of the same form controls for the extra tokens.
-Whatever differs after training then reflects which computation training selects.
-We repeat the study on $4\times4$ Sudoku, a harder repair task, and on Lean proof repair, where the hint is a real compiler error.
-What we find:
+The short answer is that training with the hint teaches the model to defer to it, but mostly without taking away its ability to check: the ability is still computed inside, just no longer used.
+Taking the three questions in turn:
 \begin{enumerate}[leftmargin=*, itemsep=3pt, topsep=3pt]
-  \item \textit{Competence drops.} Qwen3-1.7B models trained with the true hint find the violation alone on 41\% of held-out states (95\% CI 29--55, five seeds), against 99--100\% for models trained with no hint or a noise hint.
-  SmolLM3-3B and Sudoku split the same way.
-  A flag hint that says only \emph{whether} something is wrong leaves competence intact; it is being told \emph{where} that removes it.
-  \item \textit{Reliance becomes near total.} The same models follow a false hint 99\% of the time, editing a column whose values are plainly all different.
-  On Qwen, a hint that was right 80\% of the time in training is followed on every seed.
+  \item \textit{Competence drops.} Qwen3-1.7B models trained with the true hint find the violation alone on 41\% of held-out states (95\% CI 29--55, five seeds), against 99--100\% for models trained with no hint or a noise hint, and SmolLM3-3B and Sudoku split the same way.
+  A flag hint that says only \emph{whether} something is wrong leaves competence intact, so it is being told \emph{where} that takes it away.
+  \item \textit{Reliance becomes near total.} The same models follow a false hint 99\% of the time, editing a column whose values are plainly all different, and on Qwen a hint that was right only 80\% of the time in training is followed on every seed.
   \item \textit{The mechanism is mostly still there, unused.} Under a false hint, a probe decodes the broken column from most true-hint models while the policy puts 0--1\% of its edits there.
   The warm start already decodes it fairly well, so training with the hint mostly teaches the model to stop using a reading it had, rather than never forming one.
 \end{enumerate}
-Removing the hint separates competence from reliance.
-On the grid, competence returns faster than the warm start learns it, and copying the retrained model's early layers into the original restores most of it, but the models still follow a false hint about 75\% of the time.
-On Sudoku, competence doesn't return at all, because the models have collapsed onto a single default edit and stopped exploring.
-On Lean, the reliance appears again and the hidden competence does not.
+Taking the hint away then pulls competence and reliance apart.
+On the grid, competence comes back faster than the warm start learns it (and copying the retrained model's early layers into the original restores most of it), but the models still follow a false hint about 75\% of the time.
+On Sudoku, competence doesn't come back at all, because the models have collapsed onto a single default edit and stopped exploring.
+On Lean, the reliance appears again but the hidden competence does not.
+
+The rest of the paper builds up to these results.
+Section~\ref{sec:related} places the question among prior work on feedback, tool use and interpretability, Section~\ref{sec:method} describes the task, the hints and the measures, and Section~\ref{sec:results} takes the three questions in order.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Related work}
 \label{sec:related}
 
-The closest evidence is about models relying on external feedback once they have it.
-\citet{gehring2024rlef} show that code models trained with RL on execution feedback use it, since random feedback makes their repairs worse, and \citet{wang2026april} train models to repair Lean proofs from compiler errors.
-On the failure side, models accept a faulty tool's output \citep{sun2024tools}, and self-correction without an external signal doesn't help \citep{huang2024selfcorrect,stechly2025selfverification}.
-These studies measure the dependence at test time.
-We vary whether the feedback is present during training, with the achievable return held fixed.
+As the introduction suggests, the pieces of this question have each been studied, mostly on their own.
+The closest work looks at how models use external feedback once they have it.
+\citet{gehring2024rlef} show that code models trained with RL on execution feedback come to rely on it, since replacing it with random feedback makes their repairs worse, and similarly \citet{wang2026april} train models to repair Lean proofs from compiler errors.
+On the failure side, \citet{sun2024tools} find that models accept a faulty tool's output when nothing flags it, and \citet{huang2024selfcorrect} and \citet{stechly2025selfverification} find that self-correction without an external signal doesn't help and often hurts.
+All of these measure the dependence at test time, on models trained however they happened to be trained, so they can't tell us whether the feedback seen during training is what produced it.
+That is the variable we change, with the achievable return held fixed.
 
-A second line asks whether a model can take over a tool's job.
-\citet{xu2026tinr} train models to carry out a tool's computation in their own reasoning, and \citet{li2025adaptive} and \citet{paglieri2025plan} study when a model should call a tool or plan.
-Both assume the model is choosing between doing the computation and asking for it.
-We look at the step before: when the environment hands over the answer every time, does training build the internal version at all?
+A second line of work asks whether a model can take over a tool's job at all.
+\citet{xu2026tinr} train models to carry out a tool's computation in their own reasoning instead of calling it, while \citet{li2025adaptive} and \citet{paglieri2025plan} study when a model with a tool (or a planning step) available should use it.
+Both assume the model is already choosing between doing the computation and asking for it.
+We look one step earlier: when the environment hands over the answer every time, does training build the internal version in the first place?
 
-A third line shows that reward doesn't pin down the reasoning behind it.
-Outcome rewards don't guarantee that a model's reasoning is verifiable or causally important \citep{yu2026outcome}, agents trained on trajectories often learn a task's interface rather than its semantics \citep{gu2026trajectory}, and both are forms of shortcut learning \citep{geirhos2020shortcut}.
-\citet{shi2026generalize} study why RL generalizes at the level of features, and \citet{mousavi2026barrier} show that what policy gradients can reach depends heavily on the base model.
-Our setting is a clean case: the reward can't distinguish a model that reads the state from one that reads the hint, so whatever separates them comes from training dynamics.
+Why it might not is the concern of a third line, which shows that reward doesn't pin down the reasoning behind it.
+\citet{yu2026outcome} show that outcome rewards don't guarantee a model's reasoning is verifiable or causally important to its answer, and \citet{gu2026trajectory} find that agents trained on trajectories often learn a task's interface rather than its semantics, both instances of shortcut learning \citep{geirhos2020shortcut}.
+Along the same lines, \citet{shi2026generalize} study why RL generalizes at the level of features, and \citet{mousavi2026barrier} show that what policy gradients can reach depends heavily on the base model.
+Our setting is a clean case of this worry, since the reward cannot tell a model that reads the state from one that reads the hint, so whatever separates them has to come from training itself.
 
-Finally, telling what a network computes from what it uses needs more than a readout.
-A linear probe \citep{alain2016probes} shows that information is decodable, not that it is used, and \citet{geiger2025causal} argue that a claim about mechanism needs an intervention.
-\citet{gurnee2026workspace} introduce the Jacobian lens, which reads the residual stream as words the model could report.
-We use probes for what is there, the lens for whether it is in a reportable form, and patching and weight transplants for which parts cause the behavior.
+Finally, saying whether the check is still there, unused, takes tools that separate what a network computes from what it uses.
+A linear probe \citep{alain2016probes} shows that information can be read from a model's activations, not that the model acts on it, and \citet{geiger2025causal} argue accordingly that a claim about mechanism needs an intervention, while \citet{gurnee2026workspace} introduce the Jacobian lens, which reads the residual stream as words the model could report.
+We use all three: probes for what is there, the lens for whether it is in a reportable form, and patching and weight transplants between checkpoints for which parts cause the behavior.
+
+Putting this together, what the question needs is a task where the hint is exactly redundant with the state, where a single edit shows whether the model found the problem itself, and which is small enough to train many models on and point all of these tools at.
+That is what we build next.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Method}
 \label{sec:method}
+
+We first describe the task (Section~\ref{sec:preliminaries}), then the hints we vary (Section~\ref{sec:conditions}), how each model is trained (Section~\ref{sec:training}), and what we measure once it is (Section~\ref{sec:measurements}).
 
 \subsection{The task}
 \label{sec:preliminaries}
@@ -255,14 +262,14 @@ In \texttt{distinct} every column must hold four different values ($K=4$), so on
 In \texttt{ineq} six pairwise inequalities between cells must hold ($K=6$).
 Every episode starts broken and can be solved in $m$ edits, and evaluation uses instances that training never sees.
 
-The quantity the study turns on is the diagnostic, the set of violated constraints,
+With the task in place, the quantity the whole study turns on is the diagnostic, the set of violated constraints,
 \begin{equation}
   f(s)=V(s)=\{k : c_k \text{ is violated in } g\}.
 \end{equation}
 It is a deterministic function of the state, so anything the hint says, the model could in principle work out from the grid.
 The policy conditions on the whole conversation, $\pi(a_t\mid o_{0:t},a_{0:t-1})$, where each observation $o_t$ is the grid as text followed, in some conditions, by a line derived from $f$.
 
-\textit{Sudoku.} The second task is $4\times4$ Sudoku with $2\times2$ boxes.
+\textit{Sudoku.} To check that what we find isn't specific to columns of digits, the second task is $4\times4$ Sudoku with $2\times2$ boxes.
 Its twelve constraints are the rows, columns and boxes, a wrong cell breaks the three that contain it, and the model replies \texttt{WRITE v r c}.
 The hint lists the violated units, and a false hint lists the units a wrong cell elsewhere would break.
 We train on one wrong cell ($m=1$).
@@ -271,7 +278,7 @@ It is the harder task for the same model, since the policy has to find the one c
 \subsection{Feedback conditions}
 \label{sec:conditions}
 
-The conditions differ only in the line that follows the grid (Table~\ref{tab:conditions}); initial states, actions, transitions, horizon and reward are shared.
+With the task fixed, the only thing we vary is the line that follows the grid (Table~\ref{tab:conditions}); initial states, actions, transitions, horizon and reward are the same in every condition.
 
 \begin{table}[h]
   \centering
@@ -312,10 +319,12 @@ None of them can raise the best achievable return:
 
 The noise hint is independent of the state and can be ignored at no cost, so the same holds for it.
 The proposition is about what is achievable.
-It says nothing about what a finite model, trained for a finite number of steps, will learn to compute, and that gap is what we measure.
+It says nothing about what a finite model, trained for a finite number of steps, will actually learn to compute, and that gap is what the rest of the method is set up to measure.
 
 \subsection{Models and training}
 \label{sec:training}
+
+Every condition is trained the same way, from the same starting point, so that the hint is the only difference between them.
 
 \textit{Models.} The main model is Qwen3-1.7B-Base \citep{yang2025qwen3}, and SmolLM3-3B \citep{smollm3} is a second family.
 The question only applies to a model that can learn to find the problem, and three others couldn't: Qwen3-0.6B learned it in 1 of 22 runs, SmolLM2-1.7B in none, and Qwen3-4B, which only fit next to the rollout engine with LoRA, stayed at chance without the hint for 1{,}200 steps (with the hint it learned to follow it).
@@ -332,7 +341,7 @@ A seed is a separate training run; the main conditions have three to five seeds 
 \subsection{What we measure}
 \label{sec:measurements}
 
-Every trained model is evaluated the same way, whatever it was trained with: 32 held-out instances per constraint set, 4 samples each at temperature 1, under no hint, the true hint and a false hint.
+Once trained, every model is evaluated the same way, whatever it was trained with: 32 held-out instances per constraint set, 4 samples each at temperature 1, under no hint, the true hint and a false hint.
 We look at where the first edit $a_0$ lands, since that is where the model shows what it thinks is wrong.
 Write $\mathrm{cells}(S)$ for the cells covered by a set of constraints $S$, and $\tilde f(s)$ for a false hint.
 Then
@@ -361,7 +370,7 @@ With three to five seeds the intervals are wide, and where seeds split we count 
 \section{Results}
 \label{sec:results}
 
-We take the questions in order: competence and reliance (Section~\ref{sec:reliance}), how reliable the hint has to be (Section~\ref{sec:reliability}), whether the ability is still inside (Section~\ref{sec:mechanism}), and what happens when the hint is removed (Section~\ref{sec:recovery}).
+With the setting and measures in place, we can return to the three questions, taking them in the order of the introduction: competence and reliance (Section~\ref{sec:reliance}), how reliable the hint has to be before reliance sets in (Section~\ref{sec:reliability}), whether the ability is still inside (Section~\ref{sec:mechanism}), and what happens once the hint is removed (Section~\ref{sec:recovery}).
 
 \subsection{A true hint costs competence and builds reliance}
 \label{sec:reliance}
