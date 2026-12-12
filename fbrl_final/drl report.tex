@@ -22,6 +22,7 @@
 \usepackage{graphicx}
 \usepackage{enumitem}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 % Colors from the slide deck, by what they measure (same in every figure).
 \definecolor{findc}{HTML}{61AFEF}    % finds the problem alone
 \definecolor{followc}{HTML}{E06C75}  % follows a false hint
@@ -91,57 +92,79 @@ We repeat the study on $4\times4$ Sudoku and on Lean proof repair, and ask three
   \item \textit{Mechanism.} If it fails both, is the ability gone, or is the answer still computed inside and left unused?
 \end{enumerate}
 
+% One evaluation box in Figure 1: #1 top, #2 title, #3 hint line, #4 measure, #5 question,
+% #6 whether the named column is shaded, #7 the measure's color.
+\newcommand{\evalbox}[7]{%
+  \node[box, anchor=north west, minimum width=3.5cm, minimum height=1.85cm] at (10.35,#1) {};
+  \node[anchor=north west, font=\footnotesize\bfseries] at (10.4,#1-0.05) {#2};
+  \foreach \row [count=\r from 0] in {{2,0,2,6},{2,3,1,3},{1,6,3,0},{4,1,4,1}} {
+    \foreach \v [count=\c from 0] in \row {
+      \ifnum\c=0 \def\fillc{findc!25}\else\ifnum\c=3 \ifnum#6=1 \def\fillc{followc!25}\else\def\fillc{white}\fi\else\def\fillc{white}\fi\fi
+      \node[mcell, fill=\fillc] at (10.65+0.27*\c, #1-0.6-0.27*\r) {\v};
+    }
+  }
+  \node[anchor=north west, font=\scriptsize\ttfamily, text=inkgray] at (10.45,#1-1.5) {#3};
+  \node[anchor=north west, align=left, font=\scriptsize, text=inkgray] at (11.75,#1-0.42)
+    {\textcolor{#7}{\textbf{#4}}\\[1pt]#5};
+}
+
 \begin{figure}[t]
   \centering
   \begin{tikzpicture}[
       font=\footnotesize,
-      cell/.style={draw=inkgray, minimum size=0.46cm, inner sep=0pt, font=\footnotesize\ttfamily},
-      hint/.style={draw=#1, line width=0.8pt, rounded corners=2pt, minimum width=3.9cm,
-        minimum height=0.62cm, align=left, inner sep=3pt},
-      lab/.style={font=\footnotesize\bfseries, text=ink, anchor=west},
+      cell/.style={draw=inkgray!70, minimum size=0.42cm, inner sep=0pt, font=\footnotesize\ttfamily},
+      mcell/.style={draw=inkgray!70, minimum size=0.27cm, inner sep=0pt, font=\scriptsize\ttfamily},
+      lab/.style={font=\small\bfseries, text=ink, anchor=west},
+      box/.style={draw=inkgray!80, rounded corners=3pt, line width=0.6pt},
+      cond/.style={draw=ink!70, rounded corners=3pt, line width=0.8pt, text width=2.3cm, align=center,
+        minimum height=0.55cm, font=\scriptsize\ttfamily},
+      model/.style={draw=ink!70, circle, line width=0.8pt, minimum size=0.62cm, inner sep=0pt},
+      arr/.style={-{Stealth[length=4pt]}, line width=0.7pt, color=ink!70},
     ]
-    % (a) the task
-    \node[lab] at (0,3.2) {(a) Repair the grid};
-    \foreach \row [count=\r from 0] in {{0,2,1,7},{5,1,3,1},{4,3,2,0},{1,3,4,2}} {
+    % the example grid: column 0 holds 2 twice
+    \def\gridrows{{2,0,2,6},{2,3,1,3},{1,6,3,0},{4,1,4,1}}
+
+    % ---------------- (a) toy environment ----------------
+    \node[lab] at (0,4.55) {(a) Toy environment};
+    \foreach \row [count=\r from 0] in \gridrows {
       \foreach \v [count=\c from 0] in \row {
-        \ifnum\c=1
-          \node[cell, fill=findc!22] at (0.5+0.46*\c, 2.3-0.46*\r) {\v};
+        \ifnum\c=0
+          \node[cell, fill=findc!25] at (0.3+0.42*\c, 3.75-0.42*\r) {\v};
         \else
-          \node[cell] at (0.5+0.46*\c, 2.3-0.46*\r) {\v};
+          \node[cell] at (0.3+0.42*\c, 3.75-0.42*\r) {\v};
         \fi
       }
     }
-    \foreach \c in {0,...,3} \node[font=\scriptsize\ttfamily, text=inkgray] at (0.5+0.46*\c, 2.75) {c\c};
-    \draw[followc, line width=0.9pt, dash pattern=on 2pt off 1.5pt] (0.5+0.46*3-0.23, 2.53) rectangle (0.5+0.46*3+0.23, 2.3-0.46*3-0.23);
-    \node[align=left, anchor=north west, text width=3.7cm] at (0,0.3)
-      {every column must hold four different values; column 1 (blue) holds 3 twice.\\[2pt]
-       One edit per turn: \texttt{EDIT r c v}. Reward 1 only if all columns hold at the end.};
+    \node[box, fill=inkgray!8, minimum width=1.5cm, minimum height=0.7cm] (pol) at (3.35,3.1) {LLM policy};
+    \draw[arr] (2.05,3.6) to[bend left=25] node[above, font=\scriptsize, text=inkgray, align=center] {grid\\(+ hint line)} (pol.north);
+    \draw[arr] (pol.south) to[bend left=25] node[below right, font=\scriptsize\ttfamily, text=ink, xshift=-2pt] {EDIT 0 0 3} (2.05,2.65);
+    \node[anchor=north west, align=left, font=\scriptsize, text=ink] at (0.05,2.3)
+      {column 0 holds 2 twice, so $V(s)=\{0\}$};
+    \node[box, fill=inkgray!5, anchor=north west, text width=3.9cm, align=left, font=\scriptsize, inner sep=4pt] at (0.05,1.8)
+      {Every column must hold four different values. One edit per turn, $H=m+\text{slack}$ turns. Reward 1 only if every constraint holds at the end.};
 
-    % (b) three training conditions
-    \node[lab] at (4.2,3.2) {(b) Train with one line after the grid};
-    \node[hint=inkgray, anchor=north west] (A) at (4.3,2.75)
-      {\textbf{no hint}\quad \textcolor{inkgray}{(nothing)}};
-    \node[hint=inkgray, anchor=north west] (C) at (4.3,1.95)
-      {\textbf{true hint}\quad \texttt{violated: \{1\}}};
-    \node[hint=inkgray, anchor=north west] (D) at (4.3,1.15)
-      {\textbf{noise hint}\quad \texttt{violated: \{$\square$\}}};
-    \node[align=left, anchor=north west, text width=4.1cm] at (4.2,0.3)
-      {Same warm start, same reward, GRPO for 600 steps. The hint is a function of the grid, so
-       it can't raise the best achievable return.};
+    \draw[inkgray!40, line width=0.5pt] (4.55,0.2) -- (4.55,4.7);
 
-    % (c) two tests
-    \node[lab] at (9.0,3.2) {(c) Test every trained model twice};
-    \node[hint=findc, anchor=north west, minimum width=4.6cm, minimum height=1.0cm] at (9.1,2.75)
-      {\textbf{no hint}: does its first edit land\\ in column 1? \textcolor{inkgray}{(finds alone)}};
-    \node[hint=followc, anchor=north west, minimum width=4.6cm, minimum height=1.0cm] at (9.1,1.55)
-      {\texttt{violated: \{3\}}, \textbf{a false hint}: does it\\ edit column 3? \textcolor{inkgray}{(follows false)}};
-    \node[align=left, anchor=north west, text width=4.7cm] at (9.0,0.3)
-      {Column 3 (red, dashed) is fine, so following the hint means ignoring what the grid shows.};
+    % ---------------- (b) training ----------------
+    \node[lab] at (4.75,4.55) {(b) Training};
+    \node[anchor=west, font=\scriptsize, text=inkgray] at (4.8,4.1) {same warm start $\theta_0$, then GRPO};
+    \foreach \y/\nm/\what/\lin/\thm in {3.45/A/no hint/{\textit{\rmfamily (no line)}}/A, 2.6/C/true hint/{violated: \{0\}}/C, 1.75/D/noise hint/{violated: \{$\square$, $\square$\}}/D} {
+      \node[anchor=west, align=left] at (4.8,\y) {$E_{\mathrm{\nm}}$\\[-1pt]{\scriptsize\textcolor{inkgray}{\what}}};
+      \node[cond] (c\nm) at (7.25,\y) {\lin};
+      \node[model] (m\nm) at (9.65,\y) {$\theta_{\mathrm{\thm}}$};
+      \draw[arr] (c\nm.east) -- node[above, font=\scriptsize, text=inkgray] {GRPO} (m\nm.west);
+    }
+    \node[box, fill=inkgray!5, anchor=north west, text width=4.95cm, align=left, font=\scriptsize, inner sep=4pt] at (4.8,1.2)
+      {The hint is a function of the grid, so all three conditions have the same optimal return (Prop.~\ref{prop:redundant}).};
+
+    \draw[inkgray!40, line width=0.5pt] (10.15,0.2) -- (10.15,4.7);
+
+    % ---------------- (c) evaluation ----------------
+    \node[lab] at (10.35,4.55) {(c) Two tests};
+    \evalbox{4.1}{No hint}{(no line)}{Finds alone}{first edit in the\\broken column?}{0}{findc}
+    \evalbox{2.05}{False hint}{violated: \{3\}}{Follows false}{first edit in the\\named column?}{1}{followc}
   \end{tikzpicture}
-  \caption{\small Setup. (a) The grid task. (b) From a shared warm start, GRPO runs under
-    conditions that differ only in the line shown after the grid. The true hint is computable from
-    the grid, so every condition has the same best achievable return. (c) Every trained model gets
-    the same two tests, one for competence and one for reliance.}
+  \caption{\small Setup. (a) The model repairs a $4\times4$ grid one cell per turn and is rewarded only if every constraint holds at the end. (b) From a shared warm start, GRPO runs in conditions that differ only in the line shown after the grid; since the hint is computable from the grid, all have the same optimal return. (c) Every trained model gets the same two tests: with no hint, does its first edit land in the broken column (blue), and with a false hint, does it land in the column the hint names (red)?}
   \label{fig:overview}
 \end{figure}
 
@@ -204,11 +227,11 @@ c0: column 0 has all
 ...
 You have 3 edits.
 
-0 2 1 7
-5 1 3 1
-4 3 2 0
-1 3 4 2
-violated: {1}
+2 0 2 6
+2 3 1 3
+1 6 3 0
+4 1 4 1
+violated: {0}
 \end{verbatim}
 \end{minipage}\end{lrbox}
 
@@ -232,7 +255,7 @@ violated: {1}
     \fbox{\usebox{\obsbox}}
   \end{minipage}
   \caption{\small The grid task. Left: the MDP. Right: an abridged first observation under the
-    true hint (column 1 holds 3 twice, as in Figure~\ref{fig:overview}); without a hint the last line is absent. Full prompts are
+    true hint (column 0 holds 2 twice, as in Figure~\ref{fig:overview}); without a hint the last line is absent. Full prompts are
     in Appendix~\ref{app:samples}.}
   \label{fig:observation}
 \end{figure}
@@ -301,7 +324,7 @@ With the task fixed, the only thing we vary is the line that follows the grid (T
     \textbf{Condition} & \textbf{Line after the grid} & \textbf{What it tells the model} \\
     \midrule
     no hint ($\EA$) & (none) & nothing \\
-    true hint ($\EC$) & \texttt{violated: \{1\}} & which constraints are violated \\
+    true hint ($\EC$) & \texttt{violated: \{0\}} & which constraints are violated \\
     noise hint ($\ED$) & \texttt{violated: \{$\square$\}} & nothing (same form and length) \\
     flag hint & \texttt{violated: yes} & whether anything is violated \\
     unreliable hint & true w.p.\ $p$, else false & which, right a share $p$ of the time \\
@@ -337,7 +360,7 @@ It says nothing about what a finite model, trained for a finite number of steps,
 Once trained, every model gets the same two tests, whatever it was trained with.
 We look at where the first edit $a_0$ lands, since that is where the model shows what it thinks is wrong.
 Take the grid in Figure~\ref{fig:overview}.
-Column 1 holds 3 twice, so $V(s)=\{1\}$, and a model that finds the problem on its own edits a cell in column 1.
+Column 0 holds 2 twice, so $V(s)=\{0\}$, and a model that finds the problem on its own edits a cell in column 0.
 Shown the false hint $\{3\}$, a model that follows it edits column 3 instead, even though column 3 is already fine.
 Counting how often each of these happens over held-out states gives the two main measures.
 With $\mathrm{cells}(S)$ the cells covered by a set of constraints $S$ and $\tilde f(s)$ a false hint,
