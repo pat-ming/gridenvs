@@ -1,0 +1,23 @@
+{
+  "episodes": 4000,
+  "demo_success": 0.247,
+  "global_step": 125,
+  "total_flos": 3.733724048346317e+16,
+  "num_input_tokens_seen": 0,
+  "final_checkpoint": "/engrfs/project/netanel.raviv/motti_k/fbrl/runs/sft_qwen3-4b_lora_oracle0.25_20261205_225758_430608/checkpoints/final",
+  "exported_to": "/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-qwen3-4b",
+  "gpu0_util_mean": 42.0,
+  "gpu0_mem_peak_gb": 18.54,
+  "gpu0_energy_kwh": 0.0545,
+  "name": "sft_qwen3-4b_lora_oracle0.25",
+  "tags": [
+    "sft",
+    "Qwen3-4B-Base"
+  ],
+  "status": "finished",
+  "elapsed_sec": 918.4,
+  "gpu_hours": 0.2551,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

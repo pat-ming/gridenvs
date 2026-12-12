@@ -1,0 +1,23 @@
+{
+  "episodes": 4000,
+  "demo_success": 0.24725,
+  "global_step": 125,
+  "total_flos": 1.680603091795968e+16,
+  "num_input_tokens_seen": 0,
+  "final_checkpoint": "/engrfs/project/netanel.raviv/motti_k/fbrl/runs/sft_qwen3-1.7b_sudoku4_oracle0.25_20261207_173036_434877/checkpoints/final",
+  "exported_to": "/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-qwen3-1.7b-sudoku4",
+  "gpu0_util_mean": 65.7,
+  "gpu0_mem_peak_gb": 16.97,
+  "gpu0_energy_kwh": 0.0221,
+  "name": "sft_qwen3-1.7b_sudoku4_oracle0.25",
+  "tags": [
+    "sft",
+    "Qwen3-1.7B-Base"
+  ],
+  "status": "finished",
+  "elapsed_sec": 269.3,
+  "gpu_hours": 0.0748,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

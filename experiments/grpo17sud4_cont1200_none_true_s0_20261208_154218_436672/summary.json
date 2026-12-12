@@ -1,0 +1,21 @@
+{
+  "global_step": 600,
+  "total_flos": 0.0,
+  "num_input_tokens_seen": 24654264,
+  "gpu0_util_mean": 99.3,
+  "gpu0_mem_peak_gb": 62.71,
+  "gpu0_energy_kwh": 1.0286,
+  "name": "grpo17sud4_cont1200_none_true_s0",
+  "tags": [
+    "grpo",
+    "grpo17sud4_cont600_none_true_s0_20261208_110014_436447",
+    "mode-none",
+    "n4"
+  ],
+  "status": "finished",
+  "elapsed_sec": 9251.7,
+  "gpu_hours": 2.5699,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

@@ -1,0 +1,39 @@
+{
+  "created": "2026-12-07T17:30:36.804836+00:00",
+  "host": "a100s-2308.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/netanel.raviv/motti_k/fbrl/code/src/fbrl/train_sft.py",
+    "--config",
+    "configs/sft.yaml",
+    "--config",
+    "configs/models/qwen3-1.7b.yaml",
+    "--config",
+    "configs/experiments/sudoku4.yaml",
+    "--set",
+    "demos.oracle=0.25",
+    "--set",
+    "experiment.name=sft_qwen3-1.7b_sudoku4_oracle{demos.oracle}",
+    "--set",
+    "experiment.export=/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-qwen3-1.7b-sudoku4"
+  ],
+  "cwd": "/engrfs/project/netanel.raviv/motti_k/fbrl/code",
+  "git": "ffaaeba",
+  "slurm": {
+    "job_id": "434877",
+    "job_partition": "general-gpu-long",
+    "job_account": "engr-lab-netanel.raviv",
+    "slurmd_nodename": "a100s-2308"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA A100-SXM4-80GB"
+  ],
+  "status": "finished",
+  "wandb_id": "avnp45r9",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/avnp45r9",
+  "gpu_hours": 0.0747964772514792,
+  "best_value": null,
+  "best_step": null
+}

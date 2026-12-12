@@ -1,0 +1,21 @@
+{
+  "global_step": 600,
+  "total_flos": 0.0,
+  "num_input_tokens_seen": 15116388,
+  "gpu0_util_mean": 69.0,
+  "gpu0_mem_peak_gb": 36.65,
+  "gpu0_energy_kwh": 1.2017,
+  "name": "grpo4b_lora_lr1e-05_kl0.04_none_s0",
+  "tags": [
+    "grpo",
+    "sft-qwen3-4b",
+    "mode-none",
+    "distinct-ineq"
+  ],
+  "status": "finished",
+  "elapsed_sec": 13890.5,
+  "gpu_hours": 3.8585,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

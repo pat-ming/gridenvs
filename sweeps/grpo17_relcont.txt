@@ -1,0 +1,5 @@
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17rel_kl0.04_true95_s0_20261129_072946_409406/checkpoints/final --set experiment.seed=0 --set experiment.name=grpo17_relcont_none_true95_s0
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17rel_kl0.04_true95_s1_20261129_053021_409403/checkpoints/final --set experiment.seed=1 --set experiment.name=grpo17_relcont_none_true95_s1
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17rel_kl0.04_true80_s0_20261129_010037_409404/checkpoints/final --set experiment.seed=0 --set experiment.name=grpo17_relcont_none_true80_s0
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17rel_kl0.04_true80_s1_20261129_033619_409613/checkpoints/final --set experiment.seed=1 --set experiment.name=grpo17_relcont_none_true80_s1
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17rel_kl0.04_true50_s1_20261129_045819_409654/checkpoints/final --set experiment.seed=1 --set experiment.name=grpo17_relcont_none_true50_s1

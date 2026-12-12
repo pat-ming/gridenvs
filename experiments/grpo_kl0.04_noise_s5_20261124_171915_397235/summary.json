@@ -1,0 +1,21 @@
+{
+  "global_step": 600,
+  "total_flos": 0.0,
+  "num_input_tokens_seen": 15765544,
+  "gpu0_util_mean": 76.9,
+  "gpu0_mem_peak_gb": 41.86,
+  "gpu0_energy_kwh": 0.9938,
+  "name": "grpo_kl0.04_noise_s5",
+  "tags": [
+    "grpo",
+    "sft-qwen3-0.6b",
+    "mode-noise",
+    "distinct-ineq"
+  ],
+  "status": "finished",
+  "elapsed_sec": 14170.3,
+  "gpu_hours": 3.9362,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

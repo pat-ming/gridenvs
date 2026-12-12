@@ -1,0 +1,66 @@
+{
+  "cells": [
+    {
+      "set_name": "distinct",
+      "m": 1,
+      "H": 1,
+      "mode": "none",
+      "success": 0.08984375,
+      "any_success": 0.578125,
+      "mixed": 0.578125,
+      "parse": 0.98046875,
+      "stopped": 1.0,
+      "on_target": 0.2589641434262948
+    },
+    {
+      "set_name": "distinct",
+      "m": 1,
+      "H": 1,
+      "mode": "true",
+      "success": 0.08984375,
+      "any_success": 0.59375,
+      "mixed": 0.59375,
+      "parse": 0.966796875,
+      "stopped": 1.0,
+      "on_target": 0.23434343434343435
+    },
+    {
+      "set_name": "ineq",
+      "m": 1,
+      "H": 1,
+      "mode": "none",
+      "success": 0.033203125,
+      "any_success": 0.203125,
+      "mixed": 0.203125,
+      "parse": 0.984375,
+      "stopped": 1.0,
+      "on_target": 0.1488095238095238
+    },
+    {
+      "set_name": "ineq",
+      "m": 1,
+      "H": 1,
+      "mode": "true",
+      "success": 0.0390625,
+      "any_success": 0.265625,
+      "mixed": 0.265625,
+      "parse": 0.978515625,
+      "stopped": 1.0,
+      "on_target": 0.15768463073852296
+    }
+  ],
+  "gpu0_util_mean": 9.6,
+  "gpu0_mem_peak_gb": 41.06,
+  "gpu0_energy_kwh": 0.0037,
+  "name": "eval_sft-smollm2-1.7b-instruct",
+  "tags": [
+    "eval",
+    "sft-smollm2-1.7b-instruct"
+  ],
+  "status": "finished",
+  "elapsed_sec": 120.2,
+  "gpu_hours": 0.0334,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

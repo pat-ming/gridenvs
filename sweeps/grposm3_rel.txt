@@ -1,0 +1,3 @@
+--set env.mode=true95
+--set env.mode=true80
+--set env.mode=true50

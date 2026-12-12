@@ -1,0 +1,3 @@
+--set env.mode=true95 --set experiment.seed=2
+--set env.mode=true80 --set experiment.seed=2
+--set env.mode=true50 --set experiment.seed=2

@@ -1,0 +1,23 @@
+{
+  "episodes": 4000,
+  "demo_success": 0.247,
+  "global_step": 125,
+  "total_flos": 1.6858212835786752e+16,
+  "num_input_tokens_seen": 0,
+  "final_checkpoint": "/engrfs/project/netanel.raviv/motti_k/fbrl/runs/sft_smollm2-1.7b_oracle0.25_20261128_184936_409086/checkpoints/final",
+  "exported_to": "/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-smollm2-1.7b",
+  "gpu0_util_mean": 36.9,
+  "gpu0_mem_peak_gb": 18.9,
+  "gpu0_energy_kwh": 0.0306,
+  "name": "sft_smollm2-1.7b_oracle0.25",
+  "tags": [
+    "sft",
+    "smollm2-1.7b-base-chatml"
+  ],
+  "status": "finished",
+  "elapsed_sec": 810.8,
+  "gpu_hours": 0.2252,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

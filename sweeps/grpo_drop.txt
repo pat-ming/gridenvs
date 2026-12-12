@@ -1,0 +1,4 @@
+--set experiment.seed=0
+--set experiment.seed=1
+--set experiment.seed=2
+--set experiment.seed=3

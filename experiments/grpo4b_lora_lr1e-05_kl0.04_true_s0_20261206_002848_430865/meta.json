@@ -1,0 +1,53 @@
+{
+  "created": "2026-12-06T00:28:48.744093+00:00",
+  "host": "a100s-2308.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/netanel.raviv/motti_k/fbrl/code/src/fbrl/train_grpo.py",
+    "--config",
+    "configs/grpo.yaml",
+    "--config",
+    "configs/models/qwen3-4b.yaml",
+    "--config",
+    "configs/experiments/grpo_easy_sets.yaml",
+    "--config",
+    "configs/experiments/grpo_arms.yaml",
+    "--config",
+    "configs/experiments/grpo_kl.yaml",
+    "--set",
+    "model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-qwen3-4b",
+    "--set",
+    "grpo.vllm_gpu_memory_utilization=0.3",
+    "--set",
+    "experiment.seed=0",
+    "--set",
+    "experiment.name=grpo4b_lora_lr{grpo.learning_rate}_kl{grpo.beta}_{env.mode}_s{experiment.seed}",
+    "--set",
+    "tracking.wandb.group=grpo4b",
+    "--set",
+    "experiment.notes=Size axis: Qwen3-4B-Base, LoRA r64, from a LoRA SFT warm start. lr gate (1e-5 vs 5e-5) on seed 0 first.",
+    "--set",
+    "env.mode=true",
+    "--set",
+    "grpo.learning_rate=1.0e-5"
+  ],
+  "cwd": "/engrfs/project/netanel.raviv/motti_k/fbrl/code",
+  "git": "a0d2e1e",
+  "slurm": {
+    "job_id": "430865",
+    "job_partition": "general-gpu-long",
+    "job_account": "engr-lab-netanel.raviv",
+    "slurmd_nodename": "a100s-2308"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA A100-SXM4-80GB"
+  ],
+  "status": "finished",
+  "wandb_id": "shdzq3dx",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/shdzq3dx",
+  "gpu_hours": 4.119049070022689,
+  "best_value": null,
+  "best_step": null
+}

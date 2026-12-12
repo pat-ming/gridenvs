@@ -1,0 +1,56 @@
+experiment:
+  name: sft_smollm2-1.7b-base_e3_lr3e-5
+  tags:
+  - sft
+  - '{model.name}'
+  notes: SFT warm start for {model.name} on scripted demos ({demos.oracle} solved
+    by the oracle), so GRPO starts from a model that follows the format.
+  seed: 0
+  export: /engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-smollm2-1.7b-base
+model:
+  name: /engrfs/project/netanel.raviv/motti_k/fbrl/models/smollm2-1.7b-base-chatml
+  chat_template_kwargs:
+    enable_thinking: false
+env:
+  name: grid4
+  instances:
+    set_name:
+    - spec
+    m:
+    - 1
+    - 2
+  slack:
+  - 0
+  - 1
+  noise_sizes: null
+  max_reply_tokens: 32
+demos:
+  n_episodes: 4000
+  oracle: 0.25
+  modes:
+  - none
+  - 'true'
+  - noise
+  - residual
+tracking:
+  wandb:
+    enabled: true
+    project: fbrl
+    group: sft
+    log_model: true
+  best:
+    metric: null
+sft:
+  num_train_epochs: 3
+  per_device_train_batch_size: 32
+  learning_rate: 3.0e-05
+  lr_scheduler_type: cosine
+  warmup_steps: 0.03
+  bf16: true
+  model_init_kwargs:
+    dtype: bfloat16
+  logging_steps: 5
+  save_strategy: 'no'
+  max_length: 2048
+grpo:
+  gradient_checkpointing: true

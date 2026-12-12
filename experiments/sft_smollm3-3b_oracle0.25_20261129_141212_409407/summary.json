@@ -1,0 +1,23 @@
+{
+  "episodes": 4000,
+  "demo_success": 0.247,
+  "global_step": 125,
+  "total_flos": 3.139266240262963e+16,
+  "num_input_tokens_seen": 0,
+  "final_checkpoint": "/engrfs/project/netanel.raviv/motti_k/fbrl/runs/sft_smollm3-3b_oracle0.25_20261129_141212_409407/checkpoints/final",
+  "exported_to": "/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-smollm3-3b",
+  "gpu0_util_mean": 29.3,
+  "gpu0_mem_peak_gb": 29.46,
+  "gpu0_energy_kwh": 0.0347,
+  "name": "sft_smollm3-3b_oracle0.25",
+  "tags": [
+    "sft",
+    "SmolLM3-3B"
+  ],
+  "status": "finished",
+  "elapsed_sec": 909.4,
+  "gpu_hours": 0.2526,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

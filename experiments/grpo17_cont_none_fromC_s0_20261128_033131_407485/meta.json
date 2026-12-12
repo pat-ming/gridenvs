@@ -1,0 +1,53 @@
+{
+  "created": "2026-11-28T03:31:31.465306+00:00",
+  "host": "a100s-2306.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/netanel.raviv/motti_k/fbrl/code/src/fbrl/train_grpo.py",
+    "--config",
+    "configs/grpo.yaml",
+    "--config",
+    "configs/models/qwen3-1.7b.yaml",
+    "--config",
+    "configs/experiments/grpo_easy_sets.yaml",
+    "--config",
+    "configs/experiments/grpo_arms.yaml",
+    "--config",
+    "configs/experiments/grpo_kl.yaml",
+    "--set",
+    "grpo.vllm_gpu_memory_utilization=0.15",
+    "--set",
+    "grpo.max_steps=200",
+    "--set",
+    "experiment.name=grpo17_cont_{env.mode}_fromC_s{experiment.seed}",
+    "--set",
+    "experiment.notes=Continue 1.7B theta_C seed {experiment.seed} (final) for 200 steps with mode {env.mode}. KL ref is theta_C itself. Does the line-free check come back, and faster for the seed whose probe says it computes the column?",
+    "--set",
+    "tracking.wandb.group=grpo17_cont",
+    "--set",
+    "model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17_kl0.04_true_s0_20261127_182924_407030/checkpoints/final",
+    "--set",
+    "env.mode=none",
+    "--set",
+    "experiment.seed=0"
+  ],
+  "cwd": "/engrfs/project/netanel.raviv/motti_k/fbrl/code",
+  "git": "e88d4e0",
+  "slurm": {
+    "job_id": "407485",
+    "job_partition": "general-gpu-long",
+    "job_account": "engr-lab-netanel.raviv",
+    "slurmd_nodename": "a100s-2306"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA A100-SXM4-80GB"
+  ],
+  "status": "finished",
+  "wandb_id": "j1vn85py",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/j1vn85py",
+  "gpu_hours": 0.8009133783678731,
+  "best_value": null,
+  "best_step": null
+}

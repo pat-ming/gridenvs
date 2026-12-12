@@ -1,0 +1,21 @@
+{
+  "global_step": 600,
+  "total_flos": 0.0,
+  "num_input_tokens_seen": 15677877,
+  "gpu0_util_mean": 61.6,
+  "gpu0_mem_peak_gb": 31.79,
+  "gpu0_energy_kwh": 0.89,
+  "name": "grpo17_kl0.04_true_s3",
+  "tags": [
+    "grpo",
+    "sft-qwen3-1.7b",
+    "mode-true",
+    "distinct-ineq"
+  ],
+  "status": "finished",
+  "elapsed_sec": 13285.0,
+  "gpu_hours": 3.6903,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

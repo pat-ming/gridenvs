@@ -1,0 +1,41 @@
+{
+  "created": "2026-11-27T18:29:24.460261+00:00",
+  "host": "a40-2205.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/netanel.raviv/motti_k/fbrl/code/src/fbrl/train_grpo.py",
+    "--config",
+    "configs/grpo.yaml",
+    "--config",
+    "configs/experiments/grpo_easy_sets.yaml",
+    "--config",
+    "configs/experiments/grpo_arms.yaml",
+    "--config",
+    "configs/experiments/grpo_kl.yaml",
+    "--config",
+    "configs/experiments/grpo_drop.yaml",
+    "--set",
+    "tracking.wandb.group=grpo_drop",
+    "--set",
+    "experiment.seed=2"
+  ],
+  "cwd": "/engrfs/project/netanel.raviv/motti_k/fbrl/code",
+  "git": "04705e6",
+  "slurm": {
+    "job_id": "397232",
+    "job_partition": "general-gpu-long",
+    "job_account": "engr-lab-netanel.raviv",
+    "slurmd_nodename": "a40-2205"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA A40"
+  ],
+  "status": "finished",
+  "wandb_id": "6dj62dmj",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/6dj62dmj",
+  "gpu_hours": 3.904221169228355,
+  "best_value": null,
+  "best_step": null
+}

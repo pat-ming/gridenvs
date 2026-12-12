@@ -1,0 +1,53 @@
+{
+  "created": "2026-11-28T21:30:59.960534+00:00",
+  "host": "a60-2208.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/netanel.raviv/motti_k/fbrl/code/src/fbrl/train_grpo.py",
+    "--config",
+    "configs/grpo.yaml",
+    "--config",
+    "configs/models/qwen3-1.7b.yaml",
+    "--config",
+    "configs/experiments/grpo_easy_sets.yaml",
+    "--config",
+    "configs/experiments/grpo_arms.yaml",
+    "--config",
+    "configs/experiments/grpo_kl.yaml",
+    "--set",
+    "grpo.vllm_gpu_memory_utilization=0.25",
+    "--set",
+    "grpo.max_steps=200",
+    "--set",
+    "env.mode=none",
+    "--set",
+    "experiment.notes=Continue a 1.7B theta_C checkpoint without the line for 200 steps; does the decision probe predict how fast it checks on its own?",
+    "--set",
+    "tracking.wandb.group=grpo17_ckcont",
+    "--set",
+    "model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17_kl0.04_true_s2_20261127_221402_407330/checkpoints/checkpoint-300",
+    "--set",
+    "experiment.seed=2",
+    "--set",
+    "experiment.name=grpo17_ckcont_none_C_s2_step300"
+  ],
+  "cwd": "/engrfs/project/netanel.raviv/motti_k/fbrl/code",
+  "git": "57e8718",
+  "slurm": {
+    "job_id": "409192",
+    "job_partition": "general-gpu-long",
+    "job_account": "engr-lab-netanel.raviv",
+    "slurmd_nodename": "a60-2208"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA RTX A6000"
+  ],
+  "status": "finished",
+  "wandb_id": "6oxs7bdv",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/6oxs7bdv",
+  "gpu_hours": 1.195721330370547,
+  "best_value": null,
+  "best_step": null
+}

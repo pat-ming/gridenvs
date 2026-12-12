@@ -1,0 +1,21 @@
+{
+  "global_step": 600,
+  "total_flos": 0.0,
+  "num_input_tokens_seen": 25688114,
+  "gpu0_util_mean": 97.7,
+  "gpu0_mem_peak_gb": 56.54,
+  "gpu0_energy_kwh": 1.1987,
+  "name": "grpo17sud4m1_kl0.04_true50_s2",
+  "tags": [
+    "grpo",
+    "sft-qwen3-1.7b-sudoku4",
+    "mode-true50",
+    "n4"
+  ],
+  "status": "finished",
+  "elapsed_sec": 10534.2,
+  "gpu_hours": 2.9262,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

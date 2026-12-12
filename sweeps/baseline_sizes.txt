@@ -1,0 +1,5 @@
+--set model.name=Qwen/Qwen3-1.7B-Base
+--set model.name=Qwen/Qwen3-4B
+--set model.name=Qwen/Qwen3-4B-Base
+--set model.name=Qwen/Qwen3-8B
+--set model.name=Qwen/Qwen3-8B-Base

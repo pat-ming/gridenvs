@@ -1,0 +1,41 @@
+experiment:
+  name: eval_{model.name}
+  tags:
+  - eval
+  - '{model.name}'
+  notes: 'Held-out eval of {model.name}: success, parse rate and GRPO signal per constraint
+    set, H and feedback mode.'
+  seed: 0
+model:
+  name: /engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-smollm3-3b
+  chat_template_kwargs:
+    enable_thinking: false
+env:
+  name: grid4
+  max_reply_tokens: 32
+eval:
+  instances:
+    set_name:
+    - spec
+    - rows
+    - distinct
+    - ineq
+    m:
+    - 1
+    - 2
+  slack:
+  - 0
+  - 2
+  modes:
+  - none
+  - 'true'
+  n_instances: 64
+  samples: 8
+  temperature: 1.0
+tracking:
+  wandb:
+    enabled: true
+    project: fbrl
+    group: eval
+  best:
+    metric: null

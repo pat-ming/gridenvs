@@ -1,0 +1,4 @@
+--set env.mode=true --set experiment.seed=4
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17sud4m1_kl0.04_true_s0_20261207_201856_435259/checkpoints/final --set experiment.seed=0 --set env.mode=none --set tracking.wandb.group=sudoku4_cont --set tracking.wandb.log_model=false --set experiment.name=grpo17sud4_cont600_none_true_s0
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17sud4m1_kl0.04_true_s1_20261207_231916_435651/checkpoints/final --set experiment.seed=1 --set env.mode=none --set tracking.wandb.group=sudoku4_cont --set tracking.wandb.log_model=false --set experiment.name=grpo17sud4_cont600_none_true_s1
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17sud4m1_kl0.04_true_s2_20261208_005539_435823/checkpoints/final --set experiment.seed=2 --set env.mode=none --set tracking.wandb.group=sudoku4_cont --set tracking.wandb.log_model=false --set experiment.name=grpo17sud4_cont600_none_true_s2

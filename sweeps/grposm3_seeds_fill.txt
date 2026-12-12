@@ -1,0 +1,3 @@
+--set env.mode=noise --set experiment.seed=1 --set experiment.name=grposm3_lr1e-05_kl0.04_noise_s1
+--set env.mode=noise --set experiment.seed=2 --set experiment.name=grposm3_lr1e-05_kl0.04_noise_s2
+--set env.mode=none --set experiment.seed=2 --set experiment.name=grposm3_lr1e-05_kl0.04_none_s2

@@ -1,0 +1,21 @@
+{
+  "global_step": 200,
+  "total_flos": 0.0,
+  "num_input_tokens_seen": 5030242,
+  "gpu0_util_mean": 55.9,
+  "gpu0_mem_peak_gb": 30.49,
+  "gpu0_energy_kwh": 0.2984,
+  "name": "grpo17_ckcont_none_C_s4_step300",
+  "tags": [
+    "grpo",
+    "grpo17_kl0.04_true_s4_20261128_052615_407897",
+    "mode-none",
+    "distinct-ineq"
+  ],
+  "status": "finished",
+  "elapsed_sec": 4975.6,
+  "gpu_hours": 1.3821,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

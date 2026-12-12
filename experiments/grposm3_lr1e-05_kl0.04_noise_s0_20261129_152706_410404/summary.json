@@ -1,0 +1,21 @@
+{
+  "global_step": 600,
+  "total_flos": 0.0,
+  "num_input_tokens_seen": 20042681,
+  "gpu0_util_mean": 55.5,
+  "gpu0_mem_peak_gb": 48.74,
+  "gpu0_energy_kwh": 0.8559,
+  "name": "grposm3_lr1e-05_kl0.04_noise_s0",
+  "tags": [
+    "grpo",
+    "sft-smollm3-3b",
+    "mode-noise",
+    "distinct-ineq"
+  ],
+  "status": "finished",
+  "elapsed_sec": 13812.3,
+  "gpu_hours": 3.8367,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

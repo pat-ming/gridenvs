@@ -1,0 +1,51 @@
+{
+  "created": "2026-12-05T21:19:03.070183+00:00",
+  "host": "a100-2207.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/netanel.raviv/motti_k/fbrl/code/src/fbrl/train_grpo.py",
+    "--config",
+    "configs/grpo.yaml",
+    "--config",
+    "configs/models/qwen3-1.7b.yaml",
+    "--config",
+    "configs/experiments/grpo_easy_sets.yaml",
+    "--config",
+    "configs/experiments/grpo_arms.yaml",
+    "--config",
+    "configs/experiments/grpo_kl.yaml",
+    "--set",
+    "model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-qwen3-1.7b",
+    "--set",
+    "grpo.vllm_gpu_memory_utilization=0.15",
+    "--set",
+    "env.mode=flag",
+    "--set",
+    "experiment.name=grpo17_kl{grpo.beta}_{env.mode}_s{experiment.seed}",
+    "--set",
+    "tracking.wandb.group=grpo17_flag",
+    "--set",
+    "experiment.notes=Hint ablation: the line says whether anything is violated (violated: yes/no), not where. Does a hint without the answer keep the check?",
+    "--set",
+    "experiment.seed=1"
+  ],
+  "cwd": "/engrfs/project/netanel.raviv/motti_k/fbrl/code",
+  "git": "a0d2e1e",
+  "slurm": {
+    "job_id": "430621",
+    "job_partition": "general-gpu-long",
+    "job_account": "engr-lab-netanel.raviv",
+    "slurmd_nodename": "a100-2207"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA A100 80GB PCIe"
+  ],
+  "status": "finished",
+  "wandb_id": "7o2kxqgc",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/7o2kxqgc",
+  "gpu_hours": 3.5434629872725862,
+  "best_value": null,
+  "best_step": null
+}

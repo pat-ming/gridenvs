@@ -1,0 +1,4 @@
+--set env.mode=none --set grpo.learning_rate=1.0e-5
+--set env.mode=true --set grpo.learning_rate=1.0e-5
+--set env.mode=none --set grpo.learning_rate=5.0e-5
+--set env.mode=true --set grpo.learning_rate=5.0e-5

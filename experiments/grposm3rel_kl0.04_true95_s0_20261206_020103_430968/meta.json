@@ -1,0 +1,53 @@
+{
+  "created": "2026-12-06T02:01:03.563160+00:00",
+  "host": "a100s-2305.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/netanel.raviv/motti_k/fbrl/code/src/fbrl/train_grpo.py",
+    "--config",
+    "configs/grpo.yaml",
+    "--config",
+    "configs/models/smollm3-3b.yaml",
+    "--config",
+    "configs/experiments/grpo_easy_sets.yaml",
+    "--config",
+    "configs/experiments/grpo_arms.yaml",
+    "--config",
+    "configs/experiments/grpo_kl.yaml",
+    "--set",
+    "model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-smollm3-3b",
+    "--set",
+    "grpo.vllm_gpu_memory_utilization=0.2",
+    "--set",
+    "grpo.learning_rate=1.0e-5",
+    "--set",
+    "experiment.seed=0",
+    "--set",
+    "experiment.name=grposm3rel_kl{grpo.beta}_{env.mode}_s{experiment.seed}",
+    "--set",
+    "tracking.wandb.group=grposm3_rel",
+    "--set",
+    "experiment.notes=SmolLM3 under an unreliable line (right p% of the time), to match the Qwen 1.7B reliability table.",
+    "--set",
+    "env.mode=true95"
+  ],
+  "cwd": "/engrfs/project/netanel.raviv/motti_k/fbrl/code",
+  "git": "a0d2e1e",
+  "slurm": {
+    "job_id": "430968",
+    "job_partition": "general-gpu-long",
+    "job_account": "engr-lab-netanel.raviv",
+    "slurmd_nodename": "a100s-2305"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA A100-SXM4-80GB"
+  ],
+  "status": "finished",
+  "wandb_id": "zkn0w7om",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/zkn0w7om",
+  "gpu_hours": 3.0744851129010526,
+  "best_value": null,
+  "best_step": null
+}

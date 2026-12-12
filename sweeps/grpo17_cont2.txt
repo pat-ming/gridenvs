@@ -1,0 +1,4 @@
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17_kl0.04_true_s3_20261128_052615_407896/checkpoints/final --set env.mode=none --set experiment.seed=3
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17_kl0.04_true_s4_20261128_052615_407897/checkpoints/final --set env.mode=none --set experiment.seed=4
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17_kl0.04_true_s3_20261128_052615_407896/checkpoints/final --set env.mode=noise --set experiment.seed=3
+--set model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17_kl0.04_true_s4_20261128_052615_407897/checkpoints/final --set env.mode=noise --set experiment.seed=4

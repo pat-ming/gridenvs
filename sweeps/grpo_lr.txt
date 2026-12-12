@@ -1,0 +1,4 @@
+--set grpo.learning_rate=3e-6
+--set grpo.learning_rate=1e-5
+--set grpo.learning_rate=3e-5
+--set grpo.learning_rate=1e-5 --set grpo.lr_scheduler_type=cosine

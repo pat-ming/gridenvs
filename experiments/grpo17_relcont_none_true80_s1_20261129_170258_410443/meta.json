@@ -1,0 +1,53 @@
+{
+  "created": "2026-11-29T17:02:58.630341+00:00",
+  "host": "a40-2205.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/netanel.raviv/motti_k/fbrl/code/src/fbrl/train_grpo.py",
+    "--config",
+    "configs/grpo.yaml",
+    "--config",
+    "configs/models/qwen3-1.7b.yaml",
+    "--config",
+    "configs/experiments/grpo_easy_sets.yaml",
+    "--config",
+    "configs/experiments/grpo_arms.yaml",
+    "--config",
+    "configs/experiments/grpo_kl.yaml",
+    "--set",
+    "grpo.vllm_gpu_memory_utilization=0.25",
+    "--set",
+    "grpo.max_steps=200",
+    "--set",
+    "env.mode=none",
+    "--set",
+    "experiment.notes=Continue a theta_C trained with a partly wrong line, without the line, for 200 steps",
+    "--set",
+    "tracking.wandb.group=grpo17_relcont",
+    "--set",
+    "model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/runs/grpo17rel_kl0.04_true80_s1_20261129_033619_409613/checkpoints/final",
+    "--set",
+    "experiment.seed=1",
+    "--set",
+    "experiment.name=grpo17_relcont_none_true80_s1"
+  ],
+  "cwd": "/engrfs/project/netanel.raviv/motti_k/fbrl/code",
+  "git": "6059111",
+  "slurm": {
+    "job_id": "410443",
+    "job_partition": "general-gpu-long",
+    "job_account": "engr-lab-netanel.raviv",
+    "slurmd_nodename": "a40-2205"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA A40"
+  ],
+  "status": "finished",
+  "wandb_id": "5hian2zn",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/5hian2zn",
+  "gpu_hours": 1.4260186178113994,
+  "best_value": null,
+  "best_step": null
+}

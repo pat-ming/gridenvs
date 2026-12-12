@@ -1,0 +1,39 @@
+{
+  "created": "2026-11-28T20:02:38.126230+00:00",
+  "host": "a60-2209.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/netanel.raviv/motti_k/fbrl/code/src/fbrl/evaluate.py",
+    "--config",
+    "configs/eval.yaml",
+    "--set",
+    "model.name=/engrfs/project/netanel.raviv/motti_k/fbrl/models/sft-smollm2-1.7b-instruct",
+    "--set",
+    "eval.instances={set_name: [distinct, ineq], m: [1]}",
+    "--set",
+    "eval.slack=[0]",
+    "--set",
+    "eval.modes=[none, \"true\"]",
+    "--set",
+    "tracking.wandb.enabled=false"
+  ],
+  "cwd": "/engrfs/project/netanel.raviv/motti_k/fbrl/code",
+  "git": "8fcb59c",
+  "slurm": {
+    "job_id": "409151",
+    "job_partition": "general-gpu-long",
+    "job_account": "engr-lab-netanel.raviv",
+    "slurmd_nodename": "a60-2209"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA RTX A6000"
+  ],
+  "status": "finished",
+  "wandb_id": null,
+  "wandb_url": null,
+  "gpu_hours": 0.033382418045010936,
+  "best_value": null,
+  "best_step": null
+}

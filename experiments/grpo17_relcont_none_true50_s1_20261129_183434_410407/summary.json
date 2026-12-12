@@ -1,0 +1,21 @@
+{
+  "global_step": 200,
+  "total_flos": 0.0,
+  "num_input_tokens_seen": 5047924,
+  "gpu0_util_mean": 63.0,
+  "gpu0_mem_peak_gb": 31.26,
+  "gpu0_energy_kwh": 0.2818,
+  "name": "grpo17_relcont_none_true50_s1",
+  "tags": [
+    "grpo",
+    "grpo17rel_kl0.04_true50_s1_20261129_045819_409654",
+    "mode-none",
+    "distinct-ineq"
+  ],
+  "status": "finished",
+  "elapsed_sec": 4249.7,
+  "gpu_hours": 1.1805,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}
