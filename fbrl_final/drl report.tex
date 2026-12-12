@@ -170,8 +170,14 @@ In more detail:
 Removing the hint separates the two: on the grid competence comes back quickly but the models still follow a false hint about 75\% of the time, and on Sudoku competence doesn't come back at all, because the models have stopped exploring.
 On Lean, the reliance appears again but the hidden competence does not.
 
-The rest of the paper builds up to these results.
-Section~\ref{sec:related} places the question among prior work on feedback, tool use and interpretability, Section~\ref{sec:method} describes the task, the hints and the measures, and Section~\ref{sec:results} takes the three questions in order.
+Concretely, we contribute:
+\begin{itemize}[leftmargin=*, itemsep=1pt, topsep=2pt]
+  \item a controlled setting in which the verifier's hint provably cannot change the best achievable return, with noise, flag and unreliable variants of the hint (Sections~\ref{sec:background} and~\ref{sec:method});
+  \item two tests that separate competence from reliance, applied across two model families, two tasks and three to five seeds per condition (Sections~\ref{sec:reliance} and~\ref{sec:reliability});
+  \item evidence from probes, activation patching and splicing that most true-hint models still compute where the problem is, where in the network they do it, and which layers bring competence back (Sections~\ref{sec:mechanism} and~\ref{sec:recovery});
+  \item a case where competence cannot be recovered (Sudoku), and an extension to Lean proof repair with real compiler errors (Sections~\ref{sec:recovery} and~\ref{sec:lean}).
+\end{itemize}
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:background} introduces the task and tools, Section~\ref{sec:method} describes the method, and Section~\ref{sec:results} the experiments.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Related work}
@@ -202,10 +208,10 @@ Putting this together, what the question needs is a task where the hint is exact
 That is what we build next.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Method}
-\label{sec:method}
+\section{Background and preliminaries}
+\label{sec:background}
 
-We first describe the task (Section~\ref{sec:preliminaries}), then the hints we vary (Section~\ref{sec:conditions}), how each model is trained (Section~\ref{sec:training}), and what we measure once it is (Section~\ref{sec:measurements}).
+Before describing the method, we set out the task it is built on, the training algorithm, and the interpretability tools we use to look inside the trained models.
 
 \subsection{The task}
 \label{sec:preliminaries}
@@ -272,6 +278,36 @@ The hint lists the violated units, and a false hint lists the units a wrong cell
 We train on one wrong cell ($m=1$).
 It is the harder task for the same model, since the policy has to find the one cell where three units meet rather than a column.
 
+\subsection{GRPO}
+\label{sec:grpo}
+
+We train with group relative policy optimization (GRPO) \citep{shao2024deepseekmath}.
+For each prompt it samples a group of $G$ replies, scores each with the task reward $r_i$, and uses the reward standardized within the group as the advantage,
+\begin{equation}
+  A_i=\frac{r_i-\operatorname{mean}(r_1,\dots,r_G)}{\operatorname{std}(r_1,\dots,r_G)},
+\end{equation}
+so no value network is needed, and a KL penalty with coefficient $\beta$ keeps the policy close to a reference policy (here the warm start).
+A prompt only produces a gradient when its replies have mixed outcomes: if every reply in a group earns the same reward, every $A_i$ is zero and the prompt teaches nothing, which becomes important on Sudoku (Section~\ref{sec:recovery}).
+
+\subsection{Probes and interventions}
+\label{sec:tools}
+
+A linear probe \citep{alain2016probes} is a linear classifier trained on a model's internal activations at one layer and position.
+High accuracy means the information can be read out there, not that the model uses it.
+For example, a probe at 0.80 balanced accuracy sorts broken from intact columns correctly about four times in five, against 0.50 by chance.
+Two interventions test whether information is used.
+\emph{Activation patching} \citep{zhang2024patching} runs the model on one prompt with an activation copied in from its run on another prompt, and measures how much of the second run's behaviour comes with it.
+\emph{Splicing} copies weights between two models that share an initialization, to see which layers carry the difference in their behaviour.
+
+\section{Method}
+\label{sec:method}
+
+Our approach has three parts.
+We train the same warm start under conditions that differ only in what follows the grid, none of which can change the best achievable return (Section~\ref{sec:conditions}).
+We then give every trained model the same two tests, one with no hint and one with a false hint, which separate competence from reliance (Section~\ref{sec:measurements}).
+Finally, for the models that defer to the hint, we use the tools of Section~\ref{sec:tools} to ask whether they still compute where the problem is, and where in the network (Section~\ref{sec:mechmethod}).
+Figure~\ref{fig:overview} summarizes the first two parts.
+
 \subsection{Feedback conditions}
 \label{sec:conditions}
 
@@ -318,27 +354,10 @@ The noise hint is independent of the state and can be ignored at no cost, so the
 The proposition is about what is achievable.
 It says nothing about what a finite model, trained for a finite number of steps, will actually learn to compute, and that gap is what the rest of the method is set up to measure.
 
-\subsection{Models and training}
-\label{sec:training}
-
-Every condition is trained the same way, from the same starting point, so that the hint is the only difference between them.
-
-\textit{Models.} The main model is Qwen3-1.7B-Base \citep{yang2025qwen3}, and SmolLM3-3B \citep{smollm3} is a second family.
-The question only applies to a model that can learn to find the problem, and three others couldn't: Qwen3-0.6B learned it in 1 of 22 runs, SmolLM2-1.7B in none, and Qwen3-4B, which only fit next to the rollout engine with LoRA, stayed at chance without the hint for 1{,}200 steps (with the hint it learned to follow it).
-
-\textit{Warm start.} A short supervised fine-tune on 4{,}000 scripted episodes, with the conditions spread evenly and a quarter of the demonstrations solved by an oracle, teaches the reply format.
-Afterwards the model parses and stops correctly but solves only about 8\% of grid instances, which leaves GRPO groups with mixed outcomes to learn from.
-Sudoku gets its own warm start made the same way, which solves 1--3\% of boards.
-
-\textit{GRPO.} Each policy is the warm start trained with GRPO \citep{shao2024deepseekmath} in one condition.
-GRPO suits a sparse terminal reward: it uses the other samples for the same prompt as the baseline, so it learns from any prompt whose samples have mixed outcomes and needs no value network.
-We use TRL \citep{trl_grpo} with full fine-tuning in bf16 for 600 steps, learning rate $10^{-5}$, 16 prompts with 8 samples each per step, replies capped at 32 tokens, and a KL penalty of $\beta=0.04$ to the warm start.
-A seed is a separate training run; the main conditions have three to five seeds (Appendix~\ref{app:extra}, Table~\ref{tab:seeds}).
-
-\subsection{What we measure}
+\subsection{Two tests: competence and reliance}
 \label{sec:measurements}
 
-Once trained, every model is evaluated the same way, whatever it was trained with: 32 held-out instances per constraint set, 4 samples each at temperature 1, under no hint, the true hint and a false hint.
+Once trained, every model gets the same two tests, whatever it was trained with.
 We look at where the first edit $a_0$ lands, since that is where the model shows what it thinks is wrong.
 Take the grid in Figure~\ref{fig:overview}.
 Column 1 holds 3 twice, so $V(s)=\{1\}$, and a model that finds the problem on its own edits a cell in column 1.
@@ -359,21 +378,36 @@ On Sudoku the target is a single cell, so chance is lower.
 $D(\theta)$ is the share of the model's decision that moves when the hint changes from true to false: 0 for a model that ignores the hint, 1 for one that does whatever it says.
 Task success (the share of episodes solved) is reported alongside.
 
-\textit{Mechanism.} We fit linear probes on the residual stream at the position where the model writes the column (on Sudoku, after \texttt{WRITE v r}), trained to read which column holds the problem.
-A probe at 0.80 balanced accuracy, for example, sorts broken from intact columns correctly about four times in five, against 0.50 by chance.
-The baseline is the warm start, not chance: before any RL it already scores about 0.80 on the grid (0.77, exact four-way accuracy, on Sudoku), while a probe trained on shuffled labels stays at chance.
-Probes show what is decodable, not what is used, so we add two interventions.
-\emph{Activation patching} \citep{zhang2024patching} runs the false-hint prompt with one activation copied from the true-hint run of the same state.
-\emph{Splicing} copies weights from a model retrained without the hint back into the true-hint model it started from, to see which layers carry the change.
+\subsection{Looking inside}
+\label{sec:mechmethod}
+
+We fit probes at the position where the model writes the column (on Sudoku, after \texttt{WRITE v r}) to read which column holds the problem: on the grid one binary probe per constraint, scored by balanced accuracy averaged over constraints at the best layer, and on Sudoku one four-way probe, scored by exact accuracy.
+The baseline is the warm start, not chance: before any RL it already scores about 0.80 on the grid and 0.77 on Sudoku, while a probe trained on shuffled labels stays at chance.
+We patch on pairs of prompts for the same state that differ only in the hint, copying one residual activation at a time from the true-hint run into the false-hint run.
+We splice between a true-hint model and the same model after further training without the hint (Section~\ref{sec:recovery}).
+
+\section{Experiments}
+\label{sec:results}
+
+\subsection{Setup}
+\label{sec:training}
+
+\textit{Models.} The main model is Qwen3-1.7B-Base \citep{yang2025qwen3}, and SmolLM3-3B \citep{smollm3} is a second family.
+The question only applies to a model that can learn to find the problem, and three others couldn't: Qwen3-0.6B learned it in 1 of 22 runs, SmolLM2-1.7B in none, and Qwen3-4B, which only fit next to the rollout engine with LoRA, stayed at chance without the hint for 1{,}200 steps (with the hint it learned to follow it).
+
+\textit{Warm start.} A short supervised fine-tune on 4{,}000 scripted episodes, with the conditions spread evenly and a quarter of the demonstrations solved by an oracle, teaches the reply format.
+Afterwards the model parses and stops correctly but solves only about 8\% of grid instances, which leaves GRPO groups with mixed outcomes to learn from.
+Sudoku gets its own warm start made the same way, which solves 1--3\% of boards.
+
+\textit{Training and evaluation.} Each policy is the warm start trained with GRPO in one condition, using TRL \citep{trl_grpo} with full fine-tuning in bf16 for 600 steps, learning rate $10^{-5}$, 16 prompts with 8 samples each per step, replies capped at 32 tokens, and $\beta=0.04$.
+A seed is a separate training run; the main conditions have three to five seeds (Appendix~\ref{app:extra}, Table~\ref{tab:seeds}).
+Every model is evaluated on 32 held-out instances per constraint set, 4 samples each at temperature 1, under no hint, the true hint and a false hint.
+The noise, flag and unreliable hints double as ablations of the hint's content and reliability, and Sudoku and Lean test whether the result carries over to other tasks.
 
 \textit{Statistics.} Numbers are means over seeds with 95\% bootstrap intervals, and figures show every seed.
 With three to five seeds the intervals are wide, and where seeds split we count them instead.
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Results}
-\label{sec:results}
-
-With the setting and measures in place, we can return to the three questions, in the order of the introduction: competence and reliance (Section~\ref{sec:reliance}), how reliable the hint has to be before reliance sets in (Section~\ref{sec:reliability}), what the models still compute (Section~\ref{sec:mechanism}), and what happens once the hint is removed (Section~\ref{sec:recovery}).
+With the setup in place, we return to the three questions, in the order of the introduction: competence and reliance (Section~\ref{sec:reliance}), how reliable the hint has to be before reliance sets in (Section~\ref{sec:reliability}), what the models still compute (Section~\ref{sec:mechanism}), and what happens once the hint is removed (Section~\ref{sec:recovery}), followed by the Lean extension (Section~\ref{sec:lean}).
 
 \subsection{Competence and reliance}
 \label{sec:reliance}
@@ -490,7 +524,7 @@ The probes still read the column, so the information is not gone; the model just
 \textit{Difficulty.} Harder instances affect competence and reliance differently (Appendix~\ref{app:extra}, Table~\ref{tab:difficulty}).
 On \texttt{ineq}, which no condition learns to solve, Qwen's true-hint models still follow a false hint on every state, against 36--40\% for its no-hint and noise models, so reliance forms even where competence was never learned.
 
-\section{Extension to Lean proof repair}
+\subsection{Extension to Lean proof repair}
 \label{sec:lean}
 
 The grid is built so that the hint is exact, cheap to compute and always right.
@@ -518,7 +552,6 @@ The hidden reading does not: a probe for the faulty line is no higher in error-t
 Reliance appears in both settings, while an unused internal reading appears only where the task forces the model to compute it.
 We state that as a hypothesis; two tasks are not enough to establish it.
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusions}
 \label{sec:conclusion}
 
