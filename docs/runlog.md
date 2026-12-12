@@ -10,7 +10,8 @@ report negatives, ablations, scale environment difficulty and model size.
 
 **Running**
 - `sm3fill` 452159 (`sweeps/grposm3_seeds_fill.txt`, one at a time, about 3h20 each): SmolLM3-3B
-  noise s1 running since 12-11 ~21:00; noise s2 and none s2 queued behind it.
+  noise s1 running since 12-11 ~21:00; noise s2 and none s2 queued. Throttle raised to 2 at ~20:45
+  once Sudoku s2 freed a GPU.
 - GPU cap 2.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -49,19 +50,6 @@ Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the ch
 Same as s0 and s1: at 80% the hint is followed (3/3, s2 just under the 85 cut but climbing), at 50%
 it is ignored (3/3; s0 and s2 check, s1 was the late learner at find 31). Report tables and the
 reliability figure updated.
-
-## 2026-12-11 (evening) · Sudoku reliability seed 2
-
-`sud4rel` 452158_2, same setup as s0/s1. Final eval on `n4`:
-
-| arm | find alone | follows phantom | solves: no hint / true / false hint |
-|---|---|---|---|
-| true80 s2 | 9 | 82 | 4 / 70 / 0 |
-| true50 s2 | 78 | 0 | 61 / 61 / 61 |
-
-Same as s0/s1. true80 learns to follow between steps 200 and 300 and never checks; true50 learns to
-check from step 400 on and ignores the hint. Over three seeds: 80% relies 3/3 (find 9-12, follow
-82-90); 50% ignores the hint 3/3, two seeds check (find 77-78) and s1 was still climbing (31).
 
 ## 2026-12-08 (late evening) · Sudoku reliability seed 1; patching true s1
 
