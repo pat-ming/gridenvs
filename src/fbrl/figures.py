@@ -336,13 +336,13 @@ def recovery(out: Path, t: dict):
         ),
     ]
     fig, axes = plt.subplots(
-        2,
-        2,
-        figsize=(5.5, 3.8),
+        1,
+        4,
+        figsize=(5.5, 1.75),
         sharey=True,
-        gridspec_kw={"hspace": 0.45, "wspace": 0.12},
+        gridspec_kw={"wspace": 0.2, "width_ratios": [1.15, 0.85, 1.15, 0.85]},
     )
-    for (task, key, base, cont, xmax), (a1, a2) in zip(rows, axes):
+    for (task, key, base, cont, xmax), (a1, a2) in zip(rows, axes.reshape(2, 2)):
         for prefix, color, ax, measure in (
             (base, GRAY, a1, "find_alone"),
             (cont, BLUE, a1, "find_alone"),
@@ -350,28 +350,22 @@ def recovery(out: Path, t: dict):
         ):
             runs = curves(prefix, f"{key}/{measure}")
             for s, v in runs:
-                ax.plot(s, v, color=color, lw=0.9, alpha=0.6)
-            ax.plot(*mean_curve(runs), color=color, lw=2.2)
-        a1.set_title(
-            f"{task} · finds the problem alone", fontsize=8, color=t["fg"], loc="left"
-        )
-        a2.set_title(
-            f"{task} · still follows a false hint",
-            fontsize=8,
-            color=t["fg"],
-            loc="left",
-        )
+                ax.plot(s, v, color=color, lw=0.8, alpha=0.55)
+            ax.plot(*mean_curve(runs), color=color, lw=2)
+        a1.set_title(f"{task}: finds alone", fontsize=8, color=t["fg"], loc="left")
+        a2.set_title("follows false", fontsize=8, color=t["fg"], loc="left")
         for ax in (a1, a2):
             ax.axhline(80, color=t["muted"], lw=0.6, ls=":")
+            ax.tick_params(axis="x", labelsize=7.5)
         a1.set_xlim(0, xmax)
         a2.set_xlim(0, max(curves(cont, f"{key}/follow_false")[0][0]))
-        a1.set_yticks(*PCT)
-        a1.set_ylim(0, 104)
-    for ax in axes[1]:
-        ax.set_xlabel("GRPO steps with no hint")
-    a = axes[0, 0]
-    a.text(395, 17, "after true-hint training", color=BLUE, fontsize=7, ha="right")
-    a.text(395, 4, "from the warm start", color=GRAY, fontsize=7, ha="right")
+        a1.set_xticks([0, xmax // 2, xmax])
+        a2.set_xticks([xmax // 4, xmax // 2] if task == "grid" else [200, 400])
+    axes[0].set_yticks(*PCT)
+    axes[0].set_ylim(0, 104)
+    fig.supxlabel("GRPO steps with no hint", fontsize=8, color=t["muted"], y=-0.1)
+    axes[0].text(395, 15, "true hint", color=BLUE, fontsize=7, ha="right")
+    axes[0].text(395, 3, "warm start", color=GRAY, fontsize=7, ha="right")
     save(fig, out / "recovery")
 
 
@@ -414,9 +408,19 @@ def mechanism(out: Path, t: dict):
     clean, corrupt = d["clean"].mean().item(), d["corrupt"].mean().item()
     restored = ((d["resid"] - corrupt) / (clean - corrupt)).clamp(0, 1).numpy()
     cmap = LinearSegmentedColormap.from_list("purple", [t["bg"], PURPLE])
-    im = b.imshow(restored, origin="lower", aspect="auto", cmap=cmap, vmin=0, vmax=1)
-    n_pos = restored.shape[1]
-    b.set_xticks([0, n_pos - 1], ["hint", "answer"])
+    # Only the hint token and the reply positions carry anything; the chat-template tokens in
+    # between stay at 0, so they're folded into one gap column.
+    cols = [0, 1, None, *range(restored.shape[1] - 4, restored.shape[1])]
+    shown = np.stack(
+        [
+            restored[:, c] if c is not None else np.full(len(restored), np.nan)
+            for c in cols
+        ],
+        axis=1,
+    )
+    cmap.set_bad(t["grid"])
+    im = b.imshow(shown, origin="lower", aspect="auto", cmap=cmap, vmin=0, vmax=1)
+    b.set_xticks(range(len(cols)), ["hint", "", "", "EDIT", "", "r", ""], fontsize=7.5)
     b.set_xlabel("position")
     b.set_ylabel("layer")
     b.axhline(17.5, color=t["muted"], lw=0.6, ls=":")
@@ -459,7 +463,6 @@ def mechanism(out: Path, t: dict):
     a.set_yticks([50, 75, 100], ["50", "75", "100%"])
     c.set_xlabel("layers copied")
     c.set_title("(c) splicing", fontsize=8.5, loc="left")
-    print("patch positions", d["tokens"])
     save(fig, out / "mechanism")
 
 
