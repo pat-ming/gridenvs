@@ -160,7 +160,7 @@ For every trained model we ask three questions:
   \label{fig:overview}
 \end{figure}
 
-In short, the hint teaches the model to defer to it, but mostly without removing its ability to check: the check is still computed inside, just no longer used.
+In short, the hint teaches the model to defer to it, but mostly doesn't erase what the model knows: inside, it still works out where the problem is, and then follows the hint anyway.
 In more detail:
 \begin{enumerate}[leftmargin=*, itemsep=3pt, topsep=3pt]
   \item \textit{Competence drops.} Qwen3-1.7B models trained with the true hint find the violation alone on 41\% of held-out states (95\% CI 29--55, five seeds), against 99--100\% for models trained with no hint or a noise hint, and SmolLM3-3B and Sudoku split the same way.
@@ -198,7 +198,7 @@ Why it might not is the concern of a third line, which shows that reward doesn't
 Along the same lines, \citet{shi2026generalize} study why RL generalizes at the level of features, and \citet{mousavi2026barrier} show that what policy gradients can reach depends heavily on the base model.
 Our setting is a clean case of this worry, since the reward cannot tell a model that reads the state from one that reads the hint, so whatever separates them has to come from training itself.
 
-Finally, saying whether the check is still there, unused, takes tools that separate what a network computes from what it uses.
+Finally, saying whether a model still knows where the problem is without acting on it takes tools that separate what a network computes from what it uses.
 A linear probe \citep{alain2016probes} shows that information can be read from a model's activations, not that the model acts on it, and \citet{geiger2025causal} argue accordingly that a claim about mechanism needs an intervention, while \citet{gurnee2026workspace} introduce the Jacobian lens, which reads the residual stream as words the model could report.
 We use all three: probes for what is there, the lens for whether it is in a reportable form, and patching and weight transplants between checkpoints for which parts cause the behavior.
 
@@ -270,7 +270,7 @@ With the task in place, the quantity the whole study turns on is the diagnostic,
 It is a deterministic function of the state, so anything the hint says, the model could in principle work out from the grid.
 The policy conditions on the whole conversation, $\pi(a_t\mid o_{0:t},a_{0:t-1})$, where each observation $o_t$ is the grid as text followed, in some conditions, by a line derived from $f$.
 
-\textit{Sudoku.} To check that what we find isn't specific to columns of digits, the second task is $4\times4$ Sudoku with $2\times2$ boxes.
+\textit{Sudoku.} To make sure what we find isn't specific to columns of digits, the second task is $4\times4$ Sudoku with $2\times2$ boxes.
 Its twelve constraints are the rows, columns and boxes, a wrong cell breaks the three that contain it, and the model replies \texttt{WRITE v r c}.
 The hint lists the violated units, and a false hint lists the units a wrong cell elsewhere would break.
 We train on one wrong cell ($m=1$).
