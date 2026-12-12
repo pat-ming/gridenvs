@@ -519,7 +519,18 @@ Reliance appears in both settings, while an unused internal reading appears only
 We state that as a hypothesis; two tasks are not enough to establish it.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Limitations and negative results}
+\section{Conclusions}
+\label{sec:conclusion}
+
+We asked what training against a verifier does to a model's own ability to find what is wrong, in settings where the verifier's report could be computed from what the model already sees.
+Since the report can't change the achievable return, outcome reward can't tell a model that reads the state from one that reads the report, and in our experiments training picks the second.
+Models trained with the true hint lose competence and become reliant, in two model families and on both the grid and Sudoku, and an 80\%-reliable hint is enough for this on Qwen.
+Most of them still compute where the problem is, in the middle layers, and stop acting on it near the output.
+Two practical points follow.
+Evaluating a verifier-trained model without its verifier understates what it knows, since the information is often still inside.
+And removing the verifier doesn't make the model independent of it: competence can come back while the reliance stays, and on a harder task even competence may not, because the model has stopped exploring.
+
+\section{Limitations and future work}
 \label{sec:limitations}
 
 \textit{Scope.} The main setting is a toy task with small models, chosen so that the hint is exactly redundant and every variable can be controlled.
@@ -534,17 +545,10 @@ Our causal evidence (patching and splicing) comes from two seeds, and the Jacobi
 
 \textit{Lean.} The extension has two seeds per condition, trains only with and without the error, and uses a different recipe at 4B, so its two sizes are not directly comparable (Appendix~\ref{app:lean-limits}).
 
-\section{Conclusion}
-\label{sec:conclusion}
-
-When a verifier's report is something the model could compute itself, outcome reward can't tell a model that reads the state from one that reads the report, and in our experiments training picks the second.
-Two practical points follow.
-Evaluating a verifier-trained model without its verifier understates what it knows, since the reading is often still inside.
-And removing the verifier doesn't make the model independent of it: competence can come back while the reliance stays, and on a harder task even competence may not come back, because the model has stopped exploring.
-
-The hint that caused this was right every time.
-A hint that was wrong one time in five didn't prevent it either, which is the more worrying result for real verifiers.
-The natural next steps are to find what removes reliance once it has formed, to test whether denser or partial-credit reward changes which computation training selects, and to repeat the study on larger models and verifiers closer to the ones used in practice.
+\textit{Future work.} The most useful next step is to find what removes reliance once it has formed, since neither a hint that was wrong one time in five nor removing the hint did.
+On Sudoku the obstacle was exploration, so an entropy bonus or a few demonstrations without the hint may be enough to let competence return.
+It would also help to know whether denser or partial-credit reward changes which computation training selects, and whether the effect holds on larger models trained with full fine-tuning and on verifiers closer to the ones used in practice, such as test suites for code.
+Finally, our proposal included a version in which the agent decides when to call the verifier, which would show whether a model that still computes the answer can learn to rely on itself when the verifier is costly or unreliable.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 {\small
