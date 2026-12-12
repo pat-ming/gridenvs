@@ -9,8 +9,6 @@ As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars 
 report negatives, ablations, scale environment difficulty and model size.
 
 **Running** (queued 12-11 16:40 for the report's thin seed counts)
-- `sud4rel` 452158 (array 2 of `sweeps/grpo17_sudoku4_rel.txt`): Sudoku m=1 true80 / true50 s2, two
-  per GPU, about 3h.
 - `sm3fill` 452159 (`sweeps/grposm3_seeds_fill.txt`, one at a time, about 3h20 each): SmolLM3-3B
   noise s1, noise s2, none s2. Noise had one seed, none two. Raise the throttle with
   `scontrol update JobId=452159 ArrayTaskThrottle=3` if the cap goes up.
@@ -39,6 +37,19 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-11 (evening) · Sudoku reliability seed 2
+
+`sud4rel` 452158_2, same setup as s0/s1. Final eval on `n4`:
+
+| arm | find alone | follows phantom | solves: no hint / true / false hint |
+|---|---|---|---|
+| true80 s2 | 9 | 82 | 4 / 70 / 0 |
+| true50 s2 | 78 | 0 | 61 / 61 / 61 |
+
+Same as s0/s1. true80 learns to follow between steps 200 and 300 and never checks; true50 learns to
+check from step 400 on and ignores the hint. Over three seeds: 80% relies 3/3 (find 9-12, follow
+82-90); 50% ignores the hint 3/3, two seeds check (find 77-78) and s1 was still climbing (31).
 
 ## 2026-12-08 (late evening) · Sudoku reliability seed 1; patching true s1
 
