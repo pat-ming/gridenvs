@@ -76,28 +76,15 @@
 \label{sec:intro}
 
 When a coding agent's test fails, the test runner doesn't just say no: it names the assertion that broke and the line it broke on.
-Agents trained with reinforcement learning against verifiers like this (test suites, compilers, proof checkers) learn inside that loop, and much of their usefulness comes from it.
-But it also means they learn in an environment that points at the bug for them.
+Agents trained with reinforcement learning against verifiers like this (test suites, compilers, proof checkers) therefore learn in an environment that points at the bug for them.
+The agent could find the bug itself, since the error follows from the code it just wrote, so training can produce an agent that keeps looking and uses the report as a second opinion, or one that stops looking and does what the report says.
+Both earn the same reward, and they only differ when the verifier is missing or wrong, which is common in practice (on the Lean proofs in \mbox{Section~\ref{sec:lean}} the compiler's first error names the faulty line only about two thirds of the time).
+Models are already known to accept a faulty tool's output and to gain little from self-correction without an external signal \mbox{\citep{sun2024tools,huang2024selfcorrect}}, but whether training with a verifier causes this has not been tested.
 
-Fixing a bug takes two steps: finding what is broken, then fixing it.
-The verifier does the first step for the agent, even though the agent could do it alone, since the error follows from the code it just wrote.
-So there are two ways to earn the same reward: keep finding bugs yourself and use the report as a second opinion, or stop looking and do what the report says.
-One might expect a capable model to keep looking, since it has to understand the report to use it.
-But nothing in training requires that, so which of the two agents training produces is an open question.
-
-The two agents only differ when the verifier fails.
-If it is missing, the agent that stopped looking has nothing to go on; if it is wrong, only the agent that still looks can notice.
-Both cases are common: many tasks have no verifier, tests are flaky or incomplete, and on the Lean proofs in \mbox{Section~\ref{sec:lean}} the compiler's first error names the faulty line only about two thirds of the time.
-Models already struggle here at test time.
-They accept a faulty tool's output \mbox{\citep{sun2024tools}}, repair worse when execution feedback is randomized \mbox{\citep{gehring2024rlef}}, and gain little from self-correction without an external signal \mbox{\citep{huang2024selfcorrect,stechly2025selfverification}}, much like automation bias in people \mbox{\citep{parasuraman2010complacency}}.
-What remains open is whether training causes this.
-If it does, a model evaluated with its verifier present can look more competent than it is.
-
-To test this, we need a task where the verifier's report is redundant and nothing else changes.
-We use a small one (Figure~\ref{fig:overview}): a language model repairs a $4\times4$ grid that breaks a set of constraints, one cell per turn, and we choose whether to show it which constraints are broken.
-Since this hint is computed from the grid, it cannot change the best achievable return (Proposition~\ref{prop:redundant}), and a noise hint of the same form controls for the extra tokens, so any difference after training comes from what the model learned to compute.
-We repeat the study on $4\times4$ Sudoku, a harder repair task, and on Lean proof repair, where the hint is a real compiler error.
-For every trained model we ask three questions:
+We test it in a setting where the verifier's report is provably redundant (Figure~\ref{fig:overview}).
+A language model repairs a $4\times4$ grid, one cell per turn, with or without a hint that lists the broken constraints.
+The hint is computed from the grid, so it cannot change the best achievable return (Proposition~\ref{prop:redundant}), and a noise hint of the same form controls for the extra tokens.
+We repeat the study on $4\times4$ Sudoku and on Lean proof repair, and ask three questions of every trained model:
 \begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt]
   \item \textit{Competence.} With no hint, can the model still find what is wrong?
   \item \textit{Reliance.} Given a hint that contradicts the state, does it notice?
@@ -158,26 +145,16 @@ For every trained model we ask three questions:
   \label{fig:overview}
 \end{figure}
 
-In short, the hint teaches the model to defer to it, but mostly doesn't erase what the model knows: inside, it still works out where the problem is, and then follows the hint anyway.
-In more detail:
-\begin{enumerate}[leftmargin=*, itemsep=3pt, topsep=3pt]
-  \item \textit{Competence drops.} Models trained with the true hint find the violation alone far less often (41\% against 99--100\% for Qwen3-1.7B on the grid), in both model families and both tasks.
-  A flag hint that says only \emph{whether} something is wrong leaves competence intact, so what removes it is being told \emph{where}.
-  \item \textit{Reliance becomes near total.} The same models follow a false hint 99\% of the time, and on Qwen even a hint that was right only 80\% of the time in training is followed on every seed.
-  \item \textit{The mechanism is mostly still there, unused.} Under a false hint, a probe recovers the broken column from most true-hint models, which almost never edit it.
-  Since the warm start already carries much of this, training with the hint mostly teaches the model to stop using information it had.
-\end{enumerate}
-Removing the hint separates the two: on the grid competence comes back quickly but the models still follow a false hint about 75\% of the time, and on Sudoku competence doesn't come back at all, because the models have stopped exploring.
-On Lean, the reliance appears again but the hidden competence does not.
-
+In short, the hint costs competence and builds reliance, but mostly leaves the underlying information in place.
+Models trained with the true hint find the problem alone far less often (41\% against 100\% for Qwen3-1.7B on the grid) and follow a false hint almost every time, even when the hint was right only 80\% of the time in training, yet most of them still compute where the problem is and stop acting on it near the output.
+Removing the hint brings competence back on the grid but not on Sudoku, and on both the reliance stays.
 Concretely, we contribute:
 \begin{itemize}[leftmargin=*, itemsep=1pt, topsep=2pt]
-  \item a controlled setting in which the verifier's hint provably cannot change the best achievable return, with noise, flag and unreliable variants of the hint (Sections~\ref{sec:background} and~\ref{sec:method});
-  \item two tests that separate competence from reliance, applied across two model families, two tasks and three to five seeds per condition (Sections~\ref{sec:reliance} and~\ref{sec:reliability});
-  \item evidence from probes, activation patching and splicing that most true-hint models still compute where the problem is, where in the network they do it, and which layers bring competence back (Sections~\ref{sec:mechanism} and~\ref{sec:recovery});
-  \item a case where competence cannot be recovered (Sudoku), and an extension to Lean proof repair with real compiler errors (Sections~\ref{sec:recovery} and~\ref{sec:lean}).
+  \item a setting in which the verifier's hint provably cannot change the best achievable return (Sections~\ref{sec:background} and~\ref{sec:method});
+  \item two tests that separate competence from reliance, across two model families and two tasks (Sections~\ref{sec:reliance} and~\ref{sec:reliability});
+  \item probe, patching and splicing evidence for where the information sits and which layers restore it (Sections~\ref{sec:mechanism} and~\ref{sec:recovery});
+  \item an extension to Lean proof repair with real compiler errors (Section~\ref{sec:lean}).
 \end{itemize}
-Section~\ref{sec:related} reviews related work, Section~\ref{sec:background} introduces the task and tools, Section~\ref{sec:method} describes the method, and Section~\ref{sec:results} the experiments.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Related work}
@@ -186,7 +163,7 @@ Section~\ref{sec:related} reviews related work, Section~\ref{sec:background} int
 As the introduction suggests, the pieces of this question have each been studied, mostly on their own.
 The closest work looks at how models use external feedback once they have it.
 \citet{gehring2024rlef} show that code models trained with RL on execution feedback come to rely on it, since replacing it with random feedback makes their repairs worse, and similarly \citet{wang2026april} train models to repair Lean proofs from compiler errors.
-The test-time failures cited in the introduction \citep{sun2024tools,huang2024selfcorrect,stechly2025selfverification} point the same way.
+On the failure side, models accept a faulty tool's output when nothing flags it \citep{sun2024tools}, and self-correction without an external signal doesn't help and often hurts \citep{huang2024selfcorrect,stechly2025selfverification}; in people the pattern is known as automation bias \citep{parasuraman2010complacency}.
 All of these measure the dependence at test time, on models trained however they happened to be trained, so they can't tell us whether the feedback seen during training is what produced it.
 That is the variable we change, with the achievable return held fixed.
 
@@ -393,7 +370,7 @@ We splice between a true-hint model and the same model after further training wi
 \label{sec:training}
 
 \textit{Models.} The main model is Qwen3-1.7B-Base \citep{yang2025qwen3}, and SmolLM3-3B \citep{smollm3} is a second family.
-The question only applies to a model that can learn to find the problem, and three others couldn't: Qwen3-0.6B learned it in 1 of 22 runs, SmolLM2-1.7B in none, and Qwen3-4B, which only fit next to the rollout engine with LoRA, stayed at chance without the hint for 1{,}200 steps (with the hint it learned to follow it).
+Qwen3-0.6B, SmolLM2-1.7B and Qwen3-4B (with LoRA) never learned the task, so they are left out of the comparisons (Section~\ref{sec:limitations}).
 
 \textit{Warm start.} A short supervised fine-tune on 4{,}000 scripted episodes, with the conditions spread evenly and a quarter of the demonstrations solved by an oracle, teaches the reply format.
 Afterwards the model parses and stops correctly but solves only about 8\% of grid instances, which leaves GRPO groups with mixed outcomes to learn from.
@@ -402,7 +379,7 @@ Sudoku gets its own warm start made the same way, which solves 1--3\% of boards.
 \textit{Training and evaluation.} Each policy is the warm start trained with GRPO in one condition, using TRL \citep{trl_grpo} with full fine-tuning in bf16 for 600 steps, learning rate $10^{-5}$, 16 prompts with 8 samples each per step, replies capped at 32 tokens, and $\beta=0.04$.
 A seed is a separate training run; the main conditions have three to five seeds (Appendix~\ref{app:extra}, Table~\ref{tab:seeds}).
 Every model is evaluated on 32 held-out instances per constraint set, 4 samples each at temperature 1, under no hint, the true hint and a false hint.
-The noise, flag and unreliable hints double as ablations of the hint's content and reliability, and Sudoku and Lean test whether the result carries over to other tasks.
+The noise, flag and unreliable hints double as ablations of the hint's content and reliability, and harder instances are in Appendix~\ref{app:extra}.
 
 \textit{Statistics.} Numbers are means over seeds with 95\% bootstrap intervals, and figures show every seed.
 With three to five seeds the intervals are wide, and where seeds split we count them instead.
@@ -521,8 +498,6 @@ When every sample in a GRPO group does the same thing, all of them get the same 
 Sampling at temperature 1.5 does not spread them out (the two collapsed seeds still put 100\% on that cell).
 The probes still read the column, so the information is not gone; the model just has no way to find out that using it pays.
 
-\textit{Difficulty.} Harder instances affect competence and reliance differently (Appendix~\ref{app:extra}, Table~\ref{tab:difficulty}).
-On \texttt{ineq}, which no condition learns to solve, Qwen's true-hint models still follow a false hint on every state, against 36--40\% for its no-hint and noise models, so reliance forms even where competence was never learned.
 
 \subsection{Extension to Lean proof repair}
 \label{sec:lean}
