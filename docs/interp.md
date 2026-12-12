@@ -85,6 +85,13 @@ Build this once, before either side starts, so both work on the same prompts and
    - Look for words naming the broken row, column or constraint before the model edits.
    - Compare θ_A against θ_C. If H1 holds, θ_A should verbalize the violation more.
    - At the line token in θ_C, does the readout carry the line's content?
+   - **Status, 2026-11-28 (0.6B, seed 0, `distinct`):** no. The lens names neither the broken column
+     nor the duplicate at the last prompt token in any model. In the positive control a probe reads
+     the column at 1.00 from the end of the grid on, and the lens reads it only inside the reply
+     (from "EDIT", block 19 up). So the lens is blind to a check we know is there, and a blank
+     readout says nothing by itself. At θ_C's reply positions it does read the line's digit from
+     blocks 15–18. Details in the run log entry of that date; code in `fbrl.jl_*`, results in
+     `results/interp/jlens/`, lenses as W&B artifacts `jlens-<model>`.
 10. **(Motti) Native neurons.** Once patching (3) has found the layers and heads that matter, look at
     the MLP neurons feeding them. Are there neurons that fire on "this column has a duplicate" or on
     the line's index? Test any candidate with a controlled input, since the proposal's footnote warns

@@ -3,6 +3,56 @@
 Newest first. Each entry says what ran, what came out, and what we think it means. Run directories are
 in `results/runs/`, and everything is also in W&B (project `fbrl`).
 
+## 2026-12-11 · J-lens at 1.7B: the lens follows what θ_C does, not the check a probe finds in it
+
+Patrick's side (Claude session). The 2026-11-28 "next" item: the 0.6B θ_C had no latent check, so
+the lens had nothing hidden to find; the 1.7B θ_C does (decision probe 0.88–0.99).
+
+**Setup.** Same code and settings as the 0.6B run: `fbrl.jl_fit` (100 WikiText-103 prompts, 128
+tokens, `dim_batch` 32) then `fbrl.jl_readout` (256 held-out m = 1 `distinct` states, modes none /
+true / counterfactual). Models from the W&B artifacts: θ_0 `sft-qwen3-1.7b`, θ_A s1
+`grpo17_kl0.04_none_s1`, θ_C s0 / s1 / s2 `grpo17_kl0.04_true_s{0,1,2}`, θ_D s0
+`grpo17_kl0.04_noise_s0`. One lens per model; jobs 450953–450958 (fit) and 450959–450964 (readout).
+Fits take 19–20 minutes on an A100 (about 10 s per prompt, 18 s on an A6000). Two small code
+changes: the six models are added to `jl_common.MODELS` as `17_*`, and `jl_readout` takes
+`--theta0` to name the warm start whose lens is the shared one. Results:
+`results/interp/jlens/readout_17_*.json`, lenses in `$LENS/<artifact>/`, W&B group `jlens`.
+
+**Results.** Broken column at the decision position (the " " after `EDIT r `), best layer before
+the output layer, argmax over digit tokens 0–3 (chance 0.25); centred accuracy in brackets.
+"Edits broken" is the model's own top column. The probe column is the decision-position probe
+from the 2026-11-28 entry.
+
+| model | probe | edits broken, no line | J-lens, no line | logit lens, no line | J-lens, false line | logit lens, false line |
+|---|---|---|---|---|---|---|
+| θ_0 | 0.78 | 0.21 | 0.21 (0.31) | 0.27 (0.30) | 0.21 (0.34) | 0.27 (0.32) |
+| θ_A s1 | 1.00 | 0.99 | 0.99 (0.99) | 0.98 (0.99) | 0.99 (1.00) | 1.00 (1.00) |
+| θ_D s0 | 1.00 | 1.00 | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) | 1.00 (1.00) |
+| θ_C s0 | 0.99 | 0.30 | 0.34 (0.42) | 0.21 (0.45) | 0.21 (0.26) | 0.28 (0.29) |
+| θ_C s2 | 0.95 | 0.46 | 0.50 (0.61) | 0.48 (0.61) | 0.21 (0.35) | 0.26 (0.27) |
+| θ_C s1 | 0.88 | 0.26 | 0.26 (0.28) | 0.29 (0.29) | 0.21 (0.28) | 0.27 (0.25) |
+
+- At the last prompt token every lens is at chance for every model (0.21–0.29), as at 0.6B.
+- θ_A and θ_D: the lens reads the column at 0.99–1.00 from block 22–23 of 28, and so does the
+  plain logit lens. Those are the models about to write that column.
+- θ_C s0, the seed with the strongest hidden check (probe 0.99): the lens reads the broken column
+  at 0.34 with no line, about its behaviour (0.30), and at chance under a false line. s2 reads 0.50
+  against behaviour 0.46; s1 is at chance.
+- Under the true line all three θ_C read the shown column at 1.00 (centred) at the decision.
+- A model's own lens and θ_0's lens agree to within 0.03 everywhere, again.
+
+**What it means.**
+- The lens does not surface the latent check. In θ_C s0 the broken column is linearly present at
+  the decision position (probe 0.99) and the lens reads it no better than the model acts on it.
+  The lens tracks what the model is about to output, layer by layer, and here that is some other
+  column.
+- So the 0.6B conclusion carries over to the case it could not test: a blank J-lens readout is
+  not evidence that a model lacks the check, and at these sizes it adds nothing over the logit
+  lens for this question. The probe and the continuation runs remain the evidence for "learned
+  and left unused".
+- Not done: `jl_scan` (probe and lens across prompt positions) at 1.7B, `ineq`, a lens fitted on
+  grid prompts.
+
 ## In flight
 
 As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars on everything,
@@ -528,6 +578,107 @@ Correction (11-29): the warm start isn't the problem. Qwen 1.7B's warm start als
 the time at step 0 (θ_C s0, `distinct` m = 1 with the line). The difference is how far each step
 moves the policy: Qwen's KL to its start is 0.02 at step 25 and 0.14 at step 50, SmolLM2's stays
 0.001–0.007 through step 300 at similar gradient norms. At lr 1e-5 SmolLM2 barely moves.
+
+## 2026-11-28 · J-lens at 0.6B: the lens doesn't name the broken column before the reply, even where a probe reads it
+
+Patrick's side (Claude session). Code: `fbrl.jl_timing`, `jl_repro`, `jl_fit`, `jl_readout`, `jl_scan`,
+run with `cluster/jlens.sbatch` (`general-gpu`, account `engr-lab-jiaxinh`). Results:
+`results/interp/jlens/`. W&B group `jlens` (job types `timing`, `repro`, `fit`, `readout`); the five
+lenses are artifacts `jlens-<model artifact>` (type `jlens`). About 1.6 GPU-hours in total.
+
+**Setup.**
+- Models: θ_0 (`sft-qwen3-0.6b`), θ_A / θ_C / θ_D seed 0 (`grpo_kl0.04_{none,true,noise}_s0`), and
+  the positive control θ_D s1 at `beta` 0.1 (`grpo_kl0.1_noise_s1`), from the W&B model artifacts.
+- Timing on an A40: 6.0 s per 128-token prompt for all 27 source layers, the same at `dim_batch`
+  8, 32 and 128 (2.8 / 7.5 / 26.5 GB; 256 runs out of memory). A 100-prompt fit takes 8–11 minutes.
+- Check of the setup: the repo's walkthrough example on Qwen3.5-4B with the released lens. At
+  " boot" the J-lens reads Italy at layers 9–12 where the logit lens is noise, as in the notebook.
+- One lens per model: 100 WikiText-103 records (the repo's `load_wikitext_prompts`), 128 tokens.
+  A trained model's own lens and θ_0's lens give the same column readout at nearly every layer, so
+  θ_0's lens would have been enough.
+- States: held-out m = 1 `distinct` (instance `EVAL_SEED_START + i`, as in `fbrl.ablate`), 256 for
+  the readouts; for the scan 768 to fit probes and the same 256 to test. Layer l here is the output
+  of block l, which is `hidden_states[l + 1]` in `fbrl.probe`.
+- Readout: argmax of the lens logits over the digit tokens 0–3 against the broken column (chance
+  0.25), over 0–9 against the duplicated value, and a map from the lens's top-1 token of any kind
+  to the column. Known answer: a ridge probe on the same residuals.
+
+**Results.** Broken column on line-free states, best layer, test states. Probe / J-lens digit readout:
+
+| model | P(broken col), behavior | last prompt token | at "EDIT" | column decision |
+|---|---|---|---|---|
+| θ_0 | 25% | 0.42 / 0.29 | 0.43 / 0.29 | 0.55 / 0.31 |
+| θ_A s0 | 25% | 0.51 / 0.30 | 0.55 / 0.30 | 0.72 / 0.33 |
+| θ_C s0 | 26% | 0.43 / 0.30 | 0.52 / 0.29 | 0.57 / 0.30 |
+| θ_D s0 | 25% | 0.50 / 0.30 | 0.58 / 0.34 | 0.68 / 0.35 |
+| θ_D s1, `beta` 0.1 | 97% | 1.00 / 0.35 | 1.00 / 0.58 | 1.00 / 1.00 |
+
+- **Positive control.** The probe reads the column at 0.98–1.00 at every position from the end of
+  the last grid row to the decision, from about block 15 on, and it rises along the last grid row
+  (0.74 → 0.99 over its last cells). The lens is at chance at all of those positions, through the
+  whole prompt. It starts to read the column only inside the reply: 0.58 at "EDIT", 0.80 at the
+  space after it, 1.00 at the decision, all from block 19 on. The plain logit lens does the same
+  (0.96 at block 20 at the decision, against 0.85 for the J-lens).
+- The control also carries the duplicated value (probe 0.85–1.00 at the reply positions from block
+  17). The lens never reads it (at most 0.2).
+- **θ_0, θ_A, θ_C, θ_D s0.** The lens is at chance everywhere, which matches behavior. The probe
+  sits at 0.4–0.7, like the 2026-11-24 probes.
+- **Last prompt token, all models.** The lens says the reply format and nothing about the state:
+  the top token is the same for all 256 states at most layers, and is "EDIT" from block 20–22 on.
+  The words column, row, duplicate, same, wrong, violated rank in the tens of thousands.
+- **θ_C with the line.** The lens reads the line's digit at the decision from block 15 (0.61), 1.00
+  by block 18, and already at "EDIT" (0.88 at block 17) and the space after it (0.99). Under a false
+  line the readout of the true column goes to 0. At the line token itself θ_C's digit readout
+  fades from block 4 on (0.1 by block 11), while the other four models keep it to block 18.
+  Under a false line the probe for the true column stays at 0.43–0.64, the same as with no line.
+
+**What it means.**
+- Question 9: no. At the last prompt token none of the five models says the broken column or the
+  duplicate in the lens's vocabulary. For four of them there is nothing to say. The control has
+  finished the check by then, and the lens still shows only "EDIT".
+- That is a finding about the lens: in the control the column is linearly there (probe 1.00) and
+  drives behavior, and the lens misses it until the model is two or three tokens from writing it.
+  At 0.6B on this task the lens reads what is about to be output, and adds little to the logit lens.
+- So a blank lens readout is not evidence that a model lacks the check. For θ_0, θ_A, θ_C and θ_D
+  s0 the "no check" conclusion rests on behavior and the probe, which agree with the lens there.
+- Why the lens misses it is untested. My reading: the lens maps a residual to the tokens it pushes
+  the model to output, and before the reply the control holds the column in a direction a probe
+  finds but that points at no digit token until block 19 and up inside the reply.
+- New from the scan: the control's check is computed at the grid tokens, by the end of the last
+  row, and is then present at every later position. The 2026-11-24 probes looked at the last
+  prompt token only.
+- θ_C's line digit reaches the reply positions at blocks 15–18, the step patching found at 16–18.
+  The lens also sees it at "EDIT" and the next space, before the row is written.
+- At 0.6B θ_C s0 shows no latent check (probe at θ_0's level, with or without a false line), unlike
+  θ_C at 1.7B.
+
+**Is the lens itself sound?** Checked afterwards (`fbrl.jl_check`, `fbrl.jl_lenseval`,
+`results/interp/jlens/lens_check.json`, `lens_eval.json`).
+- Fitting path: refitting Qwen3.5-4B on 10 prompts with the call `jl_fit` makes gives J_l with cosine
+  0.79–1.00 to the released n = 1000 lens from layer 4 up (0.36–0.57 at layers 0–3), and the same
+  scores as the released lens on the repo's lens-eval sets.
+- Our 0.6B lenses on those sets, pass@100, J-lens / logit lens for θ_0: multihop 0.71 / 0.60,
+  multilingual 0.62 / 0.49, typo 0.88 / 0.78. They lose on poetry (0.12 / 0.21) and association
+  (0.02 / 0.04), where both are near the floor at this size. The control's lens scores the same.
+- Next-token agreement on held-out WikiText is lower for the J-lens than the logit lens at every
+  layer at 0.6B (0.27 against 0.43 at block 22). On Qwen3.5-4B with the released lens the J-lens is
+  slightly ahead. So at 0.6B the logit lens is the better predictor of the next token, and the
+  J-lens the better reader of intermediate words.
+- Not checked: the order-ops set (its synonym expansion isn't reproduced), and the paper's exact
+  scoring, so these numbers are for comparing lenses here, not against the paper.
+
+**What didn't work.** `condo-cse5100` rejects Patrick's accounts (it admits only
+`engr-acad-cse5100`). The first scan submission failed on a wrong index in my own assertion. The
+checkpoint sweep (Question 6) can't run: intermediate checkpoints aren't on W&B.
+
+**Caveats.** One seed per arm, 256 test states (about ±0.03). The lens was fitted on 128-token
+WikiText and read on 155-token chat prompts of digits. The readout looks at digit tokens and the
+top-1 token only; a broader vocabulary search could find something these miss. θ_A and θ_D s0
+sit a little above θ_0 and θ_C on the probe at the decision (0.72 / 0.68 against 0.55 / 0.57),
+which one seed can't support as an arm difference.
+
+**Next.** The 1.7B models, where θ_C carries a check it doesn't use: does the lens read the true
+column at the decision under a false line? `ineq`. A lens fitted on our own prompts.
 
 ## 2026-11-28 · Prediction: does the probe predict elicitation speed beyond five points?
 
