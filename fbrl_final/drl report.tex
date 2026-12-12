@@ -77,28 +77,29 @@
 \section{Introduction}
 \label{sec:intro}
 
-When a coding agent's test fails, the test runner doesn't just say no, it names the assertion that broke and the line it broke on.
-Agents trained with reinforcement learning against verifiers like this (test suites, compilers, proof checkers) learn inside that loop: between attempts the verifier says where the current one fails, the agent acts on it, and a good deal of their usefulness comes from exactly this back and forth.
-It does mean, though, that they learn in an environment that points at the bug for them.
+When a coding agent's test fails, the test runner doesn't just say no: it names the assertion that broke and the line it broke on.
+Agents trained with reinforcement learning against verifiers like this (test suites, compilers, proof checkers) learn inside that loop, and much of their usefulness comes from it.
+But it also means they learn in an environment that points at the bug for them.
 
-That would be harmless if the agent kept looking for the bug itself, and there is some reason to think it would.
-Fixing code or a proof takes two steps, working out what is broken and then fixing it, and the verifier only hands over the first one, which the agent could have done on its own (a compiler error follows directly from the code the agent just wrote).
-A capable model also has to understand the report in order to use it, so one might expect it to pick up the check along the way.
-But nothing in training requires it to.
-An agent that keeps looking and treats the report as a second opinion, and an agent that stops looking and simply does what the report says, earn exactly the same reward, so which of the two training produces is an open question.
+Fixing a bug takes two steps: finding what is broken, then fixing it.
+The verifier does the first step for the agent, even though the agent could do it alone, since the error follows from the code it just wrote.
+So there are two ways to earn the same reward: keep finding bugs yourself and use the report as a second opinion, or stop looking and do what the report says.
+One might expect a capable model to keep looking, since it has to understand the report to use it.
+But nothing in training requires that, so which of the two agents training produces is an open question.
 
-It matters because the two agents part ways exactly when the verifier fails.
-If the verifier is missing, the agent that stopped looking has nothing to go on, and if it is wrong, the agent that still looks can notice that what it is told doesn't match what it sees, while the other follows the error.
-Both happen more than one might hope: many tasks have no verifier at all, tests are flaky or incomplete, and on the Lean proofs in Section~\ref{sec:lean} the compiler's first error names the faulty line in only about two thirds of cases.
-Models also already handle this badly at test time: they accept a faulty tool's output when nothing signals the error \citep{sun2024tools}, code models trained with RL on execution feedback repair less reliably when that feedback is randomized \citep{gehring2024rlef}, and without an external signal, self-correction stops helping \citep{huang2024selfcorrect,stechly2025selfverification}.
-(In people the same pattern has a name, automation bias \citep{parasuraman2010complacency}.)
-What these results leave open is whether the training is what causes it, and that matters for how such agents are trained and also for how they are evaluated, since a model tested with its verifier present can look competent when it isn't.
+The two agents only differ when the verifier fails.
+If it is missing, the agent that stopped looking has nothing to go on; if it is wrong, only the agent that still looks can notice.
+Both cases are common: many tasks have no verifier, tests are flaky or incomplete, and on the Lean proofs in \mbox{Section~\ref{sec:lean}} the compiler's first error names the faulty line only about two thirds of the time.
+Models already struggle here at test time.
+They accept a faulty tool's output \mbox{\citep{sun2024tools}}, repair worse when execution feedback is randomized \mbox{\citep{gehring2024rlef}}, and gain little from self-correction without an external signal \mbox{\citep{huang2024selfcorrect,stechly2025selfverification}}, much like automation bias in people \mbox{\citep{parasuraman2010complacency}}.
+What remains open is whether training causes this.
+If it does, a model evaluated with its verifier present can look more competent than it is.
 
-To find out, we need a setting where the verifier's report is provably redundant and everything else is held fixed.
-We use a small one (Figure~\ref{fig:overview}): a language model repairs a $4\times4$ grid that violates a set of constraints, one cell per turn, and we choose whether to show it which constraints are violated.
-Because that hint is a function of the grid, showing it cannot change the best achievable return (Proposition~\ref{prop:redundant}), and a noise hint of the same form controls for the extra tokens, so whatever differs after training reflects which computation training selects.
-We then repeat the study on $4\times4$ Sudoku, a harder repair task, and on Lean proof repair, where the hint is a real compiler error.
-In each setting we train with and without the hint and ask three questions of every resulting model:
+To test this, we need a task where the verifier's report is redundant and nothing else changes.
+We use a small one (Figure~\ref{fig:overview}): a language model repairs a $4\times4$ grid that breaks a set of constraints, one cell per turn, and we choose whether to show it which constraints are broken.
+Since this hint is computed from the grid, it cannot change the best achievable return (Proposition~\ref{prop:redundant}), and a noise hint of the same form controls for the extra tokens, so any difference after training comes from what the model learned to compute.
+We repeat the study on $4\times4$ Sudoku, a harder repair task, and on Lean proof repair, where the hint is a real compiler error.
+For every trained model we ask three questions:
 \begin{enumerate}[leftmargin=*, itemsep=1pt, topsep=2pt]
   \item \textit{Competence.} With no hint, can the model still find what is wrong?
   \item \textit{Reliance.} Given a hint that contradicts the state, does it notice?
@@ -159,8 +160,8 @@ In each setting we train with and without the hint and ask three questions of ev
   \label{fig:overview}
 \end{figure}
 
-The short answer is that training with the hint teaches the model to defer to it, but mostly without taking away its ability to check: the ability is still computed inside, just no longer used.
-Taking the three questions in turn:
+In short, the hint teaches the model to defer to it, but mostly without removing its ability to check: the check is still computed inside, just no longer used.
+In more detail:
 \begin{enumerate}[leftmargin=*, itemsep=3pt, topsep=3pt]
   \item \textit{Competence drops.} Qwen3-1.7B models trained with the true hint find the violation alone on 41\% of held-out states (95\% CI 29--55, five seeds), against 99--100\% for models trained with no hint or a noise hint, and SmolLM3-3B and Sudoku split the same way.
   A flag hint that says only \emph{whether} something is wrong leaves competence intact, so it is being told \emph{where} that takes it away.
