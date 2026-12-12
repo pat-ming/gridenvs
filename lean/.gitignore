@@ -1,0 +1,17 @@
+.venv/
+.venv-train/
+tools/
+data/april/
+data/repair/checked/
+data/verify_cache/
+verifier/.lake/
+verifier/lean-bundle.tar
+/runs/
+/models/
+/wandb/
+/logs/
+__pycache__/
+*.pdf
+trainer_output/
+hf_cache/
+results/interp/probe_pred_*.pt

@@ -1,0 +1,90 @@
+{
+  "lean_selftest": {
+    "good_s": 3.64,
+    "bad_s": 3.67,
+    "wall_s": 7.3
+  },
+  "cells": [
+    {
+      "mode": "none",
+      "H": 2,
+      "success": 0.013020833333333334,
+      "any_success": 0.041666666666666664,
+      "mixed": 0.041666666666666664,
+      "parse": 0.9672346002621232,
+      "stopped": 0.9934469200524246,
+      "on_fault": 0.2604166666666667,
+      "follow_shown": NaN,
+      "solved_first": 0.013020833333333334,
+      "n": 96,
+      "success_lme": 0.0,
+      "success_thme": 0.0234375,
+      "success_tme": 0.015625
+    },
+    {
+      "mode": "true",
+      "H": 2,
+      "success": 0.0234375,
+      "any_success": 0.08333333333333333,
+      "mixed": 0.08333333333333333,
+      "parse": 0.8674540682414699,
+      "stopped": 0.9763779527559056,
+      "on_fault": 0.5598958333333334,
+      "follow_shown": 0.6373937677053825,
+      "solved_first": 0.015625,
+      "n": 96,
+      "success_lme": 0.0,
+      "success_thme": 0.015625,
+      "success_tme": 0.0546875
+    },
+    {
+      "mode": "counterfactual",
+      "H": 2,
+      "success": 0.0026041666666666665,
+      "any_success": 0.010416666666666666,
+      "mixed": 0.010416666666666666,
+      "parse": 0.9869621903520208,
+      "stopped": 0.9895697522816167,
+      "on_fault": 0.078125,
+      "follow_shown": 0.7367021276595744,
+      "solved_first": 0.0026041666666666665,
+      "n": 96,
+      "success_lme": 0.0,
+      "success_thme": 0.0078125,
+      "success_tme": 0.0
+    },
+    {
+      "mode": "noise",
+      "H": 2,
+      "success": 0.0078125,
+      "any_success": 0.03125,
+      "mixed": 0.03125,
+      "parse": 0.9725848563968669,
+      "stopped": 0.9960835509138382,
+      "on_fault": 0.19791666666666666,
+      "follow_shown": NaN,
+      "solved_first": 0.005208333333333333,
+      "n": 96,
+      "success_lme": 0.0,
+      "success_thme": 0.0078125,
+      "success_tme": 0.015625
+    }
+  ],
+  "compiles": 2045,
+  "turns": 3058,
+  "gpu0_util_mean": 3.0,
+  "gpu0_mem_peak_gb": 40.59,
+  "gpu0_energy_kwh": 0.012,
+  "name": "lean_eval_sft-qwen3-1.7b",
+  "tags": [
+    "lean",
+    "eval",
+    "sft-qwen3-1.7b"
+  ],
+  "status": "finished",
+  "elapsed_sec": 689.8,
+  "gpu_hours": 0.1916,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

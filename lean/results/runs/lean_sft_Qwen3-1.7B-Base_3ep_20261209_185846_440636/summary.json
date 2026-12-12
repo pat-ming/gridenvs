@@ -1,0 +1,25 @@
+{
+  "episodes": 4000,
+  "max_tokens": 1168,
+  "mean_tokens": 360.16425,
+  "global_step": 375,
+  "total_flos": 6.223670634902323e+16,
+  "num_input_tokens_seen": 0,
+  "final_checkpoint": "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/runs/lean_sft_Qwen3-1.7B-Base_3ep_20261209_185846_440636/checkpoints/final",
+  "exported_to": "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/models/sft-qwen3-1.7b",
+  "gpu0_util_mean": 96.4,
+  "gpu0_mem_peak_gb": 20.43,
+  "gpu0_energy_kwh": 0.1297,
+  "name": "lean_sft_Qwen3-1.7B-Base_3ep",
+  "tags": [
+    "lean",
+    "sft",
+    "Qwen3-1.7B-Base"
+  ],
+  "status": "finished",
+  "elapsed_sec": 1634.1,
+  "gpu_hours": 0.4539,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

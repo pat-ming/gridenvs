@@ -1,0 +1,35 @@
+{
+  "created": "2026-12-09T21:43:44.092781+00:00",
+  "host": "a100-2207.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/src/leanrepair/train_grpo.py",
+    "--config",
+    "configs/grpo.yaml",
+    "--config",
+    "configs/models/qwen3-1.7b.yaml",
+    "--set",
+    "env.mode=true",
+    "--set",
+    "experiment.seed=1"
+  ],
+  "cwd": "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean",
+  "git": null,
+  "slurm": {
+    "job_id": "440760",
+    "job_partition": "general-gpu",
+    "job_account": "engr-lab-jiaxinh",
+    "slurmd_nodename": "a100-2207"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA A100 80GB PCIe"
+  ],
+  "status": "finished",
+  "wandb_id": "3eb3mry3",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/3eb3mry3",
+  "gpu_hours": 6.861702134982786,
+  "best_value": null,
+  "best_step": null
+}

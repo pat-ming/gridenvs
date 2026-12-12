@@ -1,0 +1,13 @@
+{"event": "start", "time": "2026-12-09T17:05:31.350630+00:00", "resumed": false}
+{"event": "demos", "time": "2026-12-09T17:05:32.946542+00:00", "episodes": 96, "max_tokens": 1023, "mean_tokens": 366.1354166666667}
+{"event": "metrics", "time": "2026-12-09T17:05:41.366853+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 0.59, "sys/gpu0/power_w": 38.4, "sys/gpu0/temp_c": 29, "sys/gpu0/sm_mhz": 210}
+{"event": "init_end_of_reply", "time": "2026-12-09T17:05:42.081880+00:00", "copied_from": "<|endoftext|>"}
+{"event": "metrics", "time": "2026-12-09T17:05:51.367589+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 2.3, "sys/gpu0/power_w": 108.6, "sys/gpu0/temp_c": 34, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:06:01.368551+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 3.35, "sys/gpu0/power_w": 109.7, "sys/gpu0/temp_c": 35, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:06:11.369448+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 5.51, "sys/gpu0/power_w": 159.8, "sys/gpu0/temp_c": 38, "sys/gpu0/sm_mhz": 1935}
+{"event": "metrics", "time": "2026-12-09T17:06:21.370329+00:00", "step": null, "sys/gpu0/util": 97, "sys/gpu0/mem_util": 82, "sys/gpu0/mem_gb": 11.52, "sys/gpu0/power_w": 295.5, "sys/gpu0/temp_c": 44, "sys/gpu0/sm_mhz": 1755}
+{"event": "metrics", "time": "2026-12-09T17:06:31.371357+00:00", "step": null, "sys/gpu0/util": 100, "sys/gpu0/mem_util": 86, "sys/gpu0/mem_gb": 17.66, "sys/gpu0/power_w": 294.1, "sys/gpu0/temp_c": 50, "sys/gpu0/sm_mhz": 1680}
+{"event": "metrics", "time": "2026-12-09T17:06:32.985786+00:00", "step": 3, "train_runtime": 23.7298, "train_samples_per_second": 4.046, "train_steps_per_second": 0.126, "total_flos": 531471616180224.0, "train_loss": 1.6685835520426433, "entropy": 1.5592268705368042, "mean_token_accuracy": 0.7010702888170878, "num_tokens": 35149.0, "epoch": 1.0}
+{"event": "metrics", "time": "2026-12-09T17:06:41.372464+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 17.66, "sys/gpu0/power_w": 116.8, "sys/gpu0/temp_c": 44, "sys/gpu0/sm_mhz": 1800}
+{"event": "metrics", "time": "2026-12-09T17:06:51.373327+00:00", "step": null, "sys/gpu0/util": 0, "sys/gpu0/mem_util": 0, "sys/gpu0/mem_gb": 17.66, "sys/gpu0/power_w": 107.3, "sys/gpu0/temp_c": 40, "sys/gpu0/sm_mhz": 330}
+{"event": "end", "time": "2026-12-09T17:06:53.872366+00:00", "status": "finished"}

@@ -1,0 +1,30 @@
+{
+  "lean_selftest": {
+    "good_s": 3.98,
+    "bad_s": 3.41,
+    "wall_s": 7.4
+  },
+  "processes": 1,
+  "rollouts_per_step": 128,
+  "train_instances": 48,
+  "pool": 10204,
+  "global_step": 3,
+  "total_flos": 0.0,
+  "num_input_tokens_seen": 164174,
+  "gpu0_util_mean": 21.2,
+  "gpu0_mem_peak_gb": 47.06,
+  "gpu0_energy_kwh": 0.0144,
+  "name": "lean_grpo_qwen3-1.7b_true_s0",
+  "tags": [
+    "lean",
+    "grpo",
+    "qwen3-1.7b",
+    "mode-true"
+  ],
+  "status": "finished",
+  "elapsed_sec": 318.1,
+  "gpu_hours": 0.0884,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

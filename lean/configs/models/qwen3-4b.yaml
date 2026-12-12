@@ -1,0 +1,5 @@
+# LoRA as in the grid's preset: full fine-tuning with Adam doesn't fit next to colocated vLLM.
+model:
+  name: /engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/models/sft-qwen3-4b
+  tag: qwen3-4b
+  lora: {r: 64, lora_alpha: 128, target_modules: all-linear, task_type: CAUSAL_LM}

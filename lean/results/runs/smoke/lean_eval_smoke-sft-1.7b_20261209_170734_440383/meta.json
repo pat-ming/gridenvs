@@ -1,0 +1,43 @@
+{
+  "created": "2026-12-09T17:07:34.161783+00:00",
+  "host": "a60-2209.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/src/leanrepair/evaluate.py",
+    "--config",
+    "configs/eval.yaml",
+    "--set",
+    "tracking.wandb.group=lean_smoke",
+    "--set",
+    "experiment.output_dir=/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/runs/smoke",
+    "--set",
+    "model.name=/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/models/smoke-sft-1.7b",
+    "--set",
+    "model.tag=smoke-sft-1.7b",
+    "--set",
+    "eval.split=val",
+    "--set",
+    "eval.n_instances=6",
+    "--set",
+    "eval.samples=2"
+  ],
+  "cwd": "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean",
+  "git": null,
+  "slurm": {
+    "job_id": "440383",
+    "job_partition": "general-gpu",
+    "job_account": "engr-lab-jiaxinh",
+    "slurmd_nodename": "a60-2209"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA RTX A6000"
+  ],
+  "status": "finished",
+  "wandb_id": "u8iwt8hy",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/u8iwt8hy",
+  "gpu_hours": 0.08121593435889937,
+  "best_value": null,
+  "best_step": null
+}

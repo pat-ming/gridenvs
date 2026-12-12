@@ -1,0 +1,51 @@
+{
+ "train": {
+  "compiled": 14482,
+  "kept": 14204,
+  "status": {
+   "ok": 14204,
+   "broken_compiles": 262,
+   "fix_fails": 14,
+   "timeout": 2
+  },
+  "lean_line_is_fault": 9340,
+  "lean_line_in_body": 11112,
+  "by_type": {
+   "thme": 5255,
+   "tme": 5312,
+   "lme": 3637
+  }
+ },
+ "val": {
+  "compiled": 1594,
+  "kept": 1537,
+  "status": {
+   "ok": 1537,
+   "fix_fails": 22,
+   "broken_compiles": 34,
+   "timeout": 1
+  },
+  "lean_line_is_fault": 1024,
+  "lean_line_in_body": 1181,
+  "by_type": {
+   "thme": 1065,
+   "lme": 236,
+   "tme": 236
+  }
+ },
+ "test": {
+  "compiled": 365,
+  "kept": 356,
+  "status": {
+   "ok": 356,
+   "broken_compiles": 9
+  },
+  "lean_line_is_fault": 262,
+  "lean_line_in_body": 294,
+  "by_type": {
+   "thme": 266,
+   "lme": 46,
+   "tme": 44
+  }
+ }
+}

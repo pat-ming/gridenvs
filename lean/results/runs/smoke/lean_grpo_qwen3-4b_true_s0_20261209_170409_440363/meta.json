@@ -1,0 +1,53 @@
+{
+  "created": "2026-12-09T17:04:09.012538+00:00",
+  "host": "a60-2208.engr.wustl.edu",
+  "python": "3.12.16",
+  "argv": [
+    "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/src/leanrepair/train_grpo.py",
+    "--config",
+    "configs/grpo.yaml",
+    "--set",
+    "tracking.wandb.group=lean_smoke",
+    "--set",
+    "experiment.output_dir=/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/runs/smoke",
+    "--set",
+    "grpo.max_steps=3",
+    "--set",
+    "grpo.save_steps=2",
+    "--set",
+    "eval.every=2",
+    "--set",
+    "eval.n_instances=6",
+    "--set",
+    "eval.samples=2",
+    "--set",
+    "tracking.wandb.log_model=false",
+    "--set",
+    "tracking.rollout_table_every=1",
+    "--config",
+    "configs/models/qwen3-4b.yaml",
+    "--set",
+    "model.name=Qwen/Qwen3-4B",
+    "--set",
+    "env.mode=true"
+  ],
+  "cwd": "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean",
+  "git": null,
+  "slurm": {
+    "job_id": "440363",
+    "job_partition": "general-gpu",
+    "job_account": "engr-lab-jiaxinh",
+    "slurmd_nodename": "a60-2208"
+  },
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "gpus": [
+    "NVIDIA RTX A6000"
+  ],
+  "status": "finished",
+  "wandb_id": "d31pxzv4",
+  "wandb_url": "https://forge.coreweave.com/wandb/cse-5100-fall-2026/fbrl/runs/d31pxzv4",
+  "gpu_hours": 0.18288278853986412,
+  "best_value": null,
+  "best_step": null
+}

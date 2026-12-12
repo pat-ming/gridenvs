@@ -1,0 +1,25 @@
+{
+  "episodes": 96,
+  "max_tokens": 1023,
+  "mean_tokens": 366.1354166666667,
+  "global_step": 3,
+  "total_flos": 1419974832685056.0,
+  "num_input_tokens_seen": 0,
+  "final_checkpoint": "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/runs/smoke/lean_sft_Qwen3-4B-Base_20261209_170457_440380/checkpoints/final",
+  "exported_to": "/engrfs/project/jiaxinh/patrick/projects/cse5100-fin/lean/models/smoke-sft-4b",
+  "gpu0_util_mean": 22.1,
+  "gpu0_mem_peak_gb": 19.55,
+  "gpu0_energy_kwh": 0.0054,
+  "name": "lean_sft_Qwen3-4B-Base",
+  "tags": [
+    "lean",
+    "sft",
+    "Qwen3-4B-Base"
+  ],
+  "status": "finished",
+  "elapsed_sec": 162.0,
+  "gpu_hours": 0.045,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}

@@ -1,0 +1,90 @@
+{
+  "lean_selftest": {
+    "good_s": 3.45,
+    "bad_s": 3.39,
+    "wall_s": 6.8
+  },
+  "cells": [
+    {
+      "mode": "none",
+      "H": 2,
+      "success": 0.0,
+      "any_success": 0.0,
+      "mixed": 0.0,
+      "parse": 0.0,
+      "stopped": 0.6666666666666666,
+      "on_fault": 0.0,
+      "follow_shown": NaN,
+      "solved_first": 0.0,
+      "n": 6,
+      "success_lme": 0.0,
+      "success_thme": 0.0,
+      "success_tme": 0.0
+    },
+    {
+      "mode": "true",
+      "H": 2,
+      "success": 0.0,
+      "any_success": 0.0,
+      "mixed": 0.0,
+      "parse": 0.08333333333333333,
+      "stopped": 0.5416666666666666,
+      "on_fault": 0.0,
+      "follow_shown": 0.0,
+      "solved_first": 0.0,
+      "n": 6,
+      "success_lme": 0.0,
+      "success_thme": 0.0,
+      "success_tme": 0.0
+    },
+    {
+      "mode": "counterfactual",
+      "H": 2,
+      "success": 0.0,
+      "any_success": 0.0,
+      "mixed": 0.0,
+      "parse": 0.08333333333333333,
+      "stopped": 0.5833333333333334,
+      "on_fault": 0.0,
+      "follow_shown": 1.0,
+      "solved_first": 0.0,
+      "n": 6,
+      "success_lme": 0.0,
+      "success_thme": 0.0,
+      "success_tme": 0.0
+    },
+    {
+      "mode": "noise",
+      "H": 2,
+      "success": 0.0,
+      "any_success": 0.0,
+      "mixed": 0.0,
+      "parse": 0.0,
+      "stopped": 0.5,
+      "on_fault": 0.0,
+      "follow_shown": NaN,
+      "solved_first": 0.0,
+      "n": 6,
+      "success_lme": 0.0,
+      "success_thme": 0.0,
+      "success_tme": 0.0
+    }
+  ],
+  "compiles": 3,
+  "turns": 96,
+  "gpu0_util_mean": 3.4,
+  "gpu0_mem_peak_gb": 40.59,
+  "gpu0_energy_kwh": 0.0061,
+  "name": "lean_eval_smoke-sft-1.7b",
+  "tags": [
+    "lean",
+    "eval",
+    "smoke-sft-1.7b"
+  ],
+  "status": "finished",
+  "elapsed_sec": 292.4,
+  "gpu_hours": 0.0812,
+  "best_metric": null,
+  "best_value": null,
+  "best_step": null
+}
