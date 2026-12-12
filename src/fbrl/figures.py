@@ -1,4 +1,5 @@
-"""Report figures in the slide deck's style, one dot or line per seed.
+"""Report figures in the slide deck's colors and the paper's serif font, one dot or line per
+seed.
 
     python -m fbrl.figures --out results/figures [--dark]
 
@@ -13,7 +14,6 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib import font_manager
 
 from fbrl.errorbars import per_seed, seed_runs
 from fbrl.placement import placement
@@ -38,21 +38,15 @@ THEMES = {
     },
 }
 DECISION = Path("results/interp/decision")
-FONTS = Path.home() / ".local/share/fonts/JetBrainsMono"
 PCT = ([0, 25, 50, 75, 100], ["0", "25", "50", "75", "100%"])
 
 
 def style(theme: dict):
-    for f in (
-        "JetBrainsMonoNerdFontMono-Regular.ttf",
-        "JetBrainsMonoNerdFontMono-Bold.ttf",
-    ):
-        if (FONTS / f).exists():
-            font_manager.fontManager.addfont(str(FONTS / f))
     plt.rcParams.update(
         {
-            "font.family": ["JetBrainsMono Nerd Font Mono", "DejaVu Sans Mono"],
-            "font.size": 8.5,
+            "font.family": "STIXGeneral",
+            "mathtext.fontset": "stix",
+            "font.size": 9,
             "text.color": theme["fg"],
             "axes.labelcolor": theme["muted"],
             "axes.edgecolor": theme["muted"],
@@ -381,6 +375,94 @@ def recovery(out: Path, t: dict):
     save(fig, out / "recovery")
 
 
+def mechanism(out: Path, t: dict):
+    """Where the information lives in Qwen3-1.7B true-hint models on the grid. (a) Probe
+    accuracy for the broken column at each layer, under a false hint. (b) Activation patching
+    on seed 0: how much of the true-hint behaviour returns when one residual activation from the
+    true-hint run is copied into the false-hint run, by layer and position. (c) Splicing on seed
+    0: copying layers from the model retrained without the hint, from the bottom up or the top
+    down."""
+    import torch
+    from matplotlib.colors import LinearSegmentedColormap
+
+    fig, axes = plt.subplots(
+        1,
+        3,
+        figsize=(5.5, 2.1),
+        gridspec_kw={"wspace": 0.55, "width_ratios": [1, 1, 1]},
+    )
+    a, b, c = axes
+
+    models = load(["decision17_cf", "decision17_s34_counterfactual"])
+    seeds = []
+    for i in range(5):
+        acc = [100 * r["balanced_acc"] for r in models[f"theta_C_s{i}"]["broken"]]
+        seeds.append(acc)
+        a.plot(range(len(acc)), acc, color=PURPLE, lw=0.8, alpha=0.5)
+    a.plot(range(len(seeds[0])), np.mean(seeds, axis=0), color=PURPLE, lw=2)
+    warm = [100 * r["balanced_acc"] for r in models["theta0"]["broken"]]
+    a.plot(range(len(warm)), warm, color=GRAY, lw=1.4, ls="--")
+    a.axhline(50, color=t["muted"], lw=0.6, ls=":")
+    a.text(len(warm) - 1, 52, "chance", color=t["muted"], fontsize=7, ha="right")
+    a.text(0.5, 96, "true-hint\nmodels", color=PURPLE, fontsize=7.5, va="top")
+    a.text(17, 66, "warm start", color=GRAY, fontsize=7.5)
+    a.set_ylim(40, 102)
+    a.set_xlabel("layer")
+    a.set_title("(a) probe, by layer", fontsize=8.5, loc="left")
+
+    d = torch.load("results/interp/patch17/patch_theta_C_s0.pt")["distinct"]
+    clean, corrupt = d["clean"].mean().item(), d["corrupt"].mean().item()
+    restored = ((d["resid"] - corrupt) / (clean - corrupt)).clamp(0, 1).numpy()
+    cmap = LinearSegmentedColormap.from_list("purple", [t["bg"], PURPLE])
+    im = b.imshow(restored, origin="lower", aspect="auto", cmap=cmap, vmin=0, vmax=1)
+    n_pos = restored.shape[1]
+    b.set_xticks([0, n_pos - 1], ["hint", "answer"])
+    b.set_xlabel("position")
+    b.set_ylabel("layer")
+    b.axhline(17.5, color=t["muted"], lw=0.6, ls=":")
+    cb = fig.colorbar(im, ax=b, fraction=0.06, pad=0.03, ticks=[0, 1])
+    cb.ax.set_yticklabels(["0", "all"], fontsize=7)
+    cb.outline.set_visible(False)
+    b.set_title("(b) patching", fontsize=8.5, loc="left")
+
+    rows = json.loads(Path("results/interp/splice/splice_C_s0.json").read_text())[
+        "rows"
+    ]
+    rows = [r for r in rows if r["part"] == "layer"]
+    n = 28
+    bottom = {
+        len(r["layers"]): r
+        for r in rows
+        if r["layers"] == list(range(len(r["layers"])))
+    }
+    top = {
+        len(r["layers"]): r
+        for r in rows
+        if r["layers"] == list(range(n - len(r["layers"]), n))
+    }
+    ks = sorted(set(bottom) & set(top))
+    for side, ls, label in ((bottom, "-", "bottom up"), (top, "--", "top down")):
+        c.plot(ks, [100 * side[k]["p_broken"] for k in ks], color=BLUE, lw=1.6, ls=ls)
+        c.plot(
+            ks,
+            [100 * side[k]["p_shown"] for k in ks],
+            color=RED,
+            lw=1.2,
+            ls=ls,
+            alpha=0.8,
+        )
+    c.text(9, 85, "bottom up", color=t["fg"], fontsize=7)
+    c.text(17, 30, "top down", color=t["fg"], fontsize=7)
+    c.set_xlim(0, n)
+    c.set_ylim(0, 104)
+    c.set_yticks(*PCT)
+    a.set_yticks([50, 75, 100], ["50", "75", "100%"])
+    c.set_xlabel("layers copied")
+    c.set_title("(c) splicing", fontsize=8.5, loc="left")
+    print("patch positions", d["tokens"])
+    save(fig, out / "mechanism")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=Path("results/figures"))
@@ -393,3 +475,4 @@ if __name__ == "__main__":
     reliability(args.out, theme)
     probe_vs_policy(args.out, theme)
     recovery(args.out, theme)
+    mechanism(args.out, theme)
