@@ -455,7 +455,7 @@ To test this, we trained with hints that are right 95\%, 80\% or 50\% of the tim
 It does not weaken gradually (Figure~\ref{fig:reliability}).
 A hint that is wrong one time in twenty is followed like a perfect one in both families.
 At 80\%, Qwen follows on all five seeds and SmolLM3 on two of five; at 50\%, two of five seeds follow in each family.
-On Sudoku both seeds trained at 80\% follow and neither seed at 50\% does.
+On Sudoku all three seeds trained at 80\% follow and none of the three at 50\% does.
 Wherever the outcome varies, it varies between seeds, and each seed ends near one extreme.
 One explanation is that a model that has stopped reading the grid loses only a little reward to the occasional wrong hint, and has no other way to earn it back.
 
@@ -570,7 +570,7 @@ And removing the verifier doesn't make the model independent of it: competence c
 We don't know how the effect scales, and the larger model we tried could not be tested: Qwen3-4B only fit with LoRA, and with LoRA it never learned the task without the hint, so the size comparison isn't possible with this recipe.
 Qwen3-0.6B and SmolLM2-1.7B never learned the task either, so they give no evidence either way.
 
-\textit{Seeds.} Each condition has three to five seeds (SmolLM3's noise hint one, Sudoku's unreliable hints two), on 32 evaluation instances with 4 samples each.
+\textit{Seeds.} Each condition has three to five seeds (SmolLM3's noise hint one), on 32 evaluation instances with 4 samples each.
 True-hint seeds vary widely (finding alone ranges 28--66\% on Qwen), so the intervals are wide, and the unreliable-hint results are counts of seeds rather than estimates.
 
 \textit{Mechanism.} Probes show what is decodable, not what is used, and ``still there, unused'' holds for the typical seed rather than every one: by exact match the probe is clearly above the warm start in three of five Qwen true-hint seeds and one of three SmolLM3 seeds.
@@ -812,7 +812,7 @@ Finally, our proposal included a version in which the agent decides when to call
     noise hint & 3 & 1 & 5 \\
     flag hint & 3 & 3 & -- \\
     true hint & 5 & 3 & 5 \\
-    true, 95\% / 80\% / 50\% right & 3 / 5 / 5 & 3 / 5 / 5 & -- / 2 / 2 \\
+    true, 95\% / 80\% / 50\% right & 3 / 5 / 5 & 3 / 5 / 5 & -- / 3 / 3 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -820,7 +820,7 @@ Finally, our proposal included a version in which the agent decides when to call
 \begin{table}[h]
   \centering
   \caption{Seeds that follow a false hint after training with an unreliable one (followed on at
-    least 85\% of states). Every other seed ignores it (at most 10\%).}
+    least 80\% of states; one Sudoku seed at 80\% is at 82\% and still rising at step 600). Every other seed ignores it (at most 10\%).}
   \label{tab:reliability}
   \small
   \begin{tabular}{@{}lccc@{}}
@@ -829,8 +829,8 @@ Finally, our proposal included a version in which the agent decides when to call
     \midrule
     100\% & 5 / 5 & 3 / 3 & 5 / 5 \\
     95\% & 3 / 3 & 3 / 3 & -- \\
-    80\% & 5 / 5 & 2 / 5 & 2 / 2 \\
-    50\% & 2 / 5 & 2 / 5 & 0 / 2 \\
+    80\% & 5 / 5 & 2 / 5 & 3 / 3 \\
+    50\% & 2 / 5 & 2 / 5 & 0 / 3 \\
     \bottomrule
   \end{tabular}
 \end{table}

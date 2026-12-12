@@ -8,10 +8,9 @@ in `results/runs/`, and everything is also in W&B (project `fbrl`).
 As of 2026-12-07. Final report due 2026-12-11. Professor's feedback: error bars on everything,
 report negatives, ablations, scale environment difficulty and model size.
 
-**Running** (queued 12-11 16:40 for the report's thin seed counts)
+**Running**
 - `sm3fill` 452159 (`sweeps/grposm3_seeds_fill.txt`, one at a time, about 3h20 each): SmolLM3-3B
-  noise s1, noise s2, none s2. Noise had one seed, none two. Raise the throttle with
-  `scontrol update JobId=452159 ArrayTaskThrottle=3` if the cap goes up.
+  noise s1 running since 12-11 ~21:00; noise s2 and none s2 queued behind it.
 - GPU cap 2.
 
 **W&B storage.** 2026-12-07: deleted 34 model artifacts (94 GB): SmolLM2 SFT/GRPO, all 4B LoRA,
@@ -37,6 +36,19 @@ Ablations already done and only need error bars: hint dropout (`grpo_drop`), rel
 (true95/80/50), KL strength (0.04 vs 0.1), noise hint as the content-free control.
 Stretch: SmolLM3 under unreliable hints; Sudoku 9x9; the coding task from the chat-history data
 (`$FBRL/data/chat_threads/`, private and unredacted, never in the repo).
+
+## 2026-12-11 (night) · Sudoku reliability seed 2
+
+`sud4rel` 452158_2, Sudoku m=1, step 600:
+
+| arm | find alone | follows phantom | solves: no hint / true / false hint |
+|---|---|---|---|
+| true80 s2 | 9 | 82 (57 → 71 → 82 over steps 300-600, still rising) | 4 / 70 / 0 |
+| true50 s2 | 78 | 0 | 61 / 61 / 61 |
+
+Same as s0 and s1: at 80% the hint is followed (3/3, s2 just under the 85 cut but climbing), at 50%
+it is ignored (3/3; s0 and s2 check, s1 was the late learner at find 31). Report tables and the
+reliability figure updated.
 
 ## 2026-12-11 (evening) · Sudoku reliability seed 2
 
